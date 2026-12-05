@@ -1,0 +1,141 @@
+{
+ "title": "Bobi dan Kue yang Kabur",
+ "env": "day",
+ "mood": "fun",
+ "voice": "ardi",
+ "cast": {
+  "bobi": {
+   "c": "#ff7a59",
+   "hat": "cap",
+   "hc": "#ffd54a",
+   "at": [
+    -1.9,
+    0.8
+   ],
+   "hide": true
+  },
+  "mimi": {
+   "c": "#59b8ff",
+   "hat": "bow",
+   "hc": "#ff7fb0",
+   "at": [
+    1.8,
+    0
+   ],
+   "hide": true
+  }
+ },
+ "props": {
+  "kue": {
+   "k": "cake",
+   "at": [
+    -1.9,
+    0.8
+   ],
+   "hide": true,
+   "s": 0.6
+  },
+  "bola": {
+   "k": "ball",
+   "c": "#ffd23f",
+   "at": [
+    2.2,
+    1.8
+   ],
+   "hide": true
+  }
+ },
+ "shots": [
+  {
+   "say": "Ini Bobi. Hari ini Mimi ulang tahun, dan Bobi cuma punya satu tugas: bawa kue ini dengan selamat.",
+   "cam": "wide +cut",
+   "do": [
+    "bobi pop",
+    "bobi hold kue",
+    "kue pop",
+    "mimi pop @Mimi",
+    "mimi wave @tugas"
+   ]
+  },
+  {
+   "say": "Kedengarannya gampang, kan? Ya. Sampai semuanya mulai kacau.",
+   "cam": "med bobi",
+   "do": [
+    "bobi go -0.6 1.3 2.6 @Kedengarannya"
+   ]
+  },
+  {
+   "say": "Langkah pertama aman. Langkah kedua, ada bola yang muncul entah dari mana.",
+   "cam": "wide",
+   "do": [
+    "bola pop @bola",
+    "bola to -0.9 0 1.5 1.1 @bola",
+    "mimi look bola @bola"
+   ]
+  },
+  {
+   "say": "Bobi menginjak bola itu, dan seluruh dunia tiba-tiba berputar!",
+   "cam": "med bobi +orbit",
+   "do": [
+    "bobi shock @menginjak",
+    "kue arc -0.6 1.3 3.5 =BRUK 1.95 @menginjak",
+    "sfx whoosh @dunia",
+    "bobi flip @dunia"
+   ]
+  },
+  {
+   "say": "Kuenya melayang tinggi... tinggi sekali... lalu...",
+   "cam": "low bobi +up",
+   "do": [
+    "bobi face shock"
+   ]
+  },
+  {
+   "say": "BRUK! Kue mendarat tepat di kepala Bobi.",
+   "cam": "close bobi +cut",
+   "do": [
+    "bobi bonk @BRUK",
+    "fx puff bobi @BRUK",
+    "cam med bobi @mendarat"
+   ]
+  },
+  {
+   "say": "Mimi tertawa sampai terguling-guling.",
+   "cam": "two bobi mimi",
+   "do": [
+    "mimi laugh @tertawa",
+    "mimi fall @terguling",
+    "bobi face sad"
+   ]
+  },
+  {
+   "say": "Tapi lalu Mimi berkata, ini kue terbaik yang pernah ada!",
+   "cam": "med mimi",
+   "do": [
+    "kue arc 0 -0.2 1.2 0.8 0 @Tapi",
+    "mimi up @Tapi",
+    "mimi face love @terbaik",
+    "mimi jump @terbaik",
+    "bobi face happy @terbaik"
+   ]
+  },
+  {
+   "say": "Jadi pelajarannya: kadang kekacauan malah bikin pesta paling seru.",
+   "cam": "wide +orbit",
+   "do": [
+    "bobi dance 3.5 @Jadi",
+    "mimi dance 3.5 @Jadi",
+    "fx confetti bobi @seru"
+   ]
+  },
+  {
+   "say": "Selamat ulang tahun, Mimi!",
+   "cam": "two bobi mimi +push",
+   "do": [
+    "bobi jump 1.6 @Selamat",
+    "mimi spin @Mimi",
+    "fx confetti mimi @Mimi"
+   ]
+  }
+ ]
+}
