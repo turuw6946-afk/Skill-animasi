@@ -18,20 +18,21 @@ Tujuan: dari permintaan pengguna menjadi MP4 kartun 3D HD. Pakai engine dan cont
 ## Render di komputer
 
 1. Susun cerita original dengan hook, satu konflik visual, klimaks, dan penutup. Gunakan karakter/properti prosedural pada `examples/bobi-kue.json`; format lengkap ada di `SPEC.md`.
-2. Simpan JSON sebagai `story.json`, lalu jalankan dari direktori skill:
+2. Tandai setiap dialog dengan `who` berisi ID karakter; satu pembicara per shot. Dialog/narasi mendapat profil suara otomatis per karakter. `voices` hanya untuk override; `narrator` menetapkan pembicara default.
+3. Simpan JSON sebagai `story.json`, lalu jalankan dari direktori skill:
    ```bash
    python3 scripts/validate_story.py story.json
    .venv/bin/python scripts/make.py story.json --renderer auto
    ```
    `auto` memakai Blender HD jika terpasang; jika tidak, memakai engine WebGL. Untuk memaksa Blender gunakan `--renderer blender`. Resolusi final 1080×1920 @30 fps; `--draft` hanya untuk cek cepat.
-3. Pastikan MP4 benar-benar ada sebelum menyebutnya selesai. Periksa `out/<slug>/kontak.jpg`, durasi, audio, subtitle, dan laporkan provider suara. Jangan mengklaim sudah merender jika perintah gagal.
+4. Pastikan MP4 benar-benar ada sebelum menyebutnya selesai. Periksa `out/<slug>/kontak.jpg`, durasi, audio, subtitle, dan laporkan provider suara. Jangan mengklaim sudah merender jika perintah gagal.
 
 Blender memakai karakter/objek 3D prosedural, material, pencahayaan softbox, bayangan, kamera dengan depth-of-field selektif, Eevee (atau Cycles dengan denoising sebagai fallback), dan color management AgX. File final H.264/AAC dimux dengan FFmpeg. Lihat README untuk instalasi Blender dan dependensi.
 
 ## Claude Free di Android
 
-Aplikasi Claude di Android tidak menjalankan Blender/FFmpeg lokal. Jika sesi tidak menyediakan tool shell/render, jangan berpura-pura membuat MP4: keluarkan **hanya** satu blok JSON bernama `story.json` (sebagai file bila tersedia, atau teks yang bisa disalin), lalu beri satu kalimat bahwa render MP4 HD perlu komputer dengan Blender. Pengguna dapat menyalin `PROMPT-ANDROID.md` bila Skills tidak tersedia pada akun/perangkatnya.
+Aplikasi Claude di Android tidak menjalankan Blender/FFmpeg/TTS lokal. Jika sesi tidak menyediakan tool shell/render, jangan berpura-pura membuat suara atau MP4: keluarkan **hanya** satu blok JSON bernama `story.json` (sebagai file bila tersedia, atau teks yang bisa disalin), lalu beri satu kalimat bahwa audio dan render MP4 HD perlu komputer. Pengguna dapat menyalin `PROMPT-ANDROID.md` bila Skills tidak tersedia pada akun/perangkatnya.
 
 ## Default aman
 
-Gunakan cerita, karakter, musik, dan desain orisinal; jangan meniru IP pihak lain. Provider `auto` mencoba Edge TTS, espeak, lalu senyap; selalu ungkapkan jika hasil jatuh ke `silent`. Edge TTS/ElevenLabs mengirim naskah ke penyedia layanan. Untuk teks privat pilih `--provider espeak` atau `silent`. Jangan pernah mencetak atau menyimpan API key di JSON.
+Gunakan cerita, karakter, musik, dan desain orisinal; jangan meniru IP pihak lain. Isi `who` untuk dialog; profil tiap karakter dipilih otomatis dari suara yang tersedia dan bisa dioverride lewat `voices` (ini bukan voice cloning). `auto` memakai Edge, mencoba ElevenLabs lebih dulu hanya untuk ID `eleven:` dengan API key, lalu fallback ke eSpeak dan `silent`; ungkapkan jika hasil jatuh ke `silent`. Edge terbatas pada timbre Ardi/Gadis bawaan; eSpeak lebih sintetis dan hanya membedakan pitch/kecepatan. ElevenLabs memerlukan ID unik per karakter untuk timbre berbeda. Provider yang dipaksa tidak fallback. Edge/ElevenLabs mengirim naskah ke penyedia layanan; untuk teks privat pilih `--provider espeak` atau `silent`. Jangan pernah mencetak atau menyimpan API key di JSON.

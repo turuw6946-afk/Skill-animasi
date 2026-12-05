@@ -34,14 +34,22 @@
 | `title` | string | Wajib; dipakai untuk judul dan nama folder output. |
 | `env` | `day`, `sunset`, `night`, `candy`, `snow` | `day`. |
 | `mood` | `fun`, `calm`, `epic`, `spooky` | `fun`; memilih skor musik prosedural. |
-| `voice` | `ardi`, `gadis`, `eleven:<voice_id>`, atau nama suara `...Neural` | `ardi`. |
-| `voices` | object `{namaKarakter: voice}` | Opsional; voice khusus per karakter yang bicara. Gunakan `_` untuk override default. |
-| `narrator` | nama karakter dari `cast` | Opsional; karakter yang mulutnya bergerak saat narasi default. |
+| `voice` | `ardi`, `gadis`, `eleven:<voice_id>`, atau nama suara `...Neural` | `ardi`; suara fallback/global dan dasar profil otomatis pertama. |
+| `voices` | object `{namaKarakter: voice}` | Opsional; override suara otomatis per karakter. Gunakan `_` untuk suara global/fallback. |
+| `narrator` | nama karakter dari `cast` | Opsional; karakter default yang bicara dan mulutnya bergerak. |
 | `rate` / `pitch` | `+4%`, `-5%`, `+0Hz` | Pengaturan TTS Edge; default `+4%` / `+0Hz`. |
 | `fps` | integer 12–60 | `30`; `--draft` memaksa 24. |
 | `cast` | object karakter | Wajib, sedikitnya satu. |
 | `props` | object properti | Opsional. |
 | `shots` | array shot | Wajib. Satu shot biasanya satu kalimat/aksi. |
+
+### Suara otomatis per karakter
+
+- Isi `who` pada shot dialog agar karakter itu yang bicara dan mulutnya tersinkron. Satu shot memakai satu pembicara.
+- Renderer memilih profil yang stabil menurut urutan `cast`: karakter pertama memakai `voice` (default Ardi), karakter kedua memakai suara Neural Indonesia lain (Ardi/Gadis), lalu karakter tambahan diberi variasi pitch/kecepatan. Ini pemilihan dari suara tersedia, bukan pembuatan atau kloning suara baru. Pakai `voices` untuk override manual; override mempertahankan rate/pitch global.
+- Shot tanpa `who` memakai profil `narrator` bila ada; tanpa `narrator`, memakai `voice` global tanpa gerak mulut karakter.
+- Edge TTS memerlukan internet dan pilihan otomatis bawaan terbatas pada Ardi/Gadis; karakter tambahan berbagi dua timbre itu dengan variasi prosodi. eSpeak lokal memakai satu suara Indonesia sintetis dan hanya dapat meniru perbedaan pitch/kecepatan.
+- Provider `auto` mencoba ElevenLabs hanya jika suara berupa `eleven:<voice_id>` dan `ELEVEN_API_KEY` tersedia, lalu fallback ke Edge, eSpeak, dan `silent` jika tahap sebelumnya gagal. ElevenLabs tidak memakai variasi rate/pitch ini; untuk timbre berbeda, atur `voices` dengan ID unik untuk setiap karakter. Provider yang dipaksa (`edge`, `eleven`, `espeak`, `silent`) tidak mencoba provider cadangan.
 
 ## Karakter dan properti
 
@@ -70,7 +78,7 @@ Properti:
 ## Shot, dialog, aksi
 
 - `say`: teks narasi/dialog dalam bahasa yang didukung suara. Satu kalimat per shot memudahkan sinkronisasi. Durasi akhir mengikuti audio TTS aktual.
-- `who`: karakter yang bicara pada shot tersebut; override `narrator` untuk gerak mulut. Jika `who` diisi, TTS mencari `voices[who]`, lalu `voice`.
+- `who`: karakter yang bicara pada shot tersebut; override `narrator` dan menggerakkan mulut. TTS memakai `voices[who]` bila ada, jika tidak memilih profil otomatis karakter.
 - `cam`: kamera awal shot; kamera pertama otomatis cut.
 - `dur`: durasi minimum shot dalam detik. Untuk shot tanpa `say`, default dua detik.
 - `do`: array perintah aksi, biasanya satu atau dua aksi utama.

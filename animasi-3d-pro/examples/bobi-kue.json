@@ -100,7 +100,8 @@
    ]
   },
   {
-   "say": "Mimi tertawa sampai terguling-guling.",
+   "say": "Ha ha! Bobi, kamu jadi mirip kue!",
+   "who": "mimi",
    "cam": "two bobi mimi",
    "do": [
     "mimi laugh @tertawa",
@@ -109,7 +110,8 @@
    ]
   },
   {
-   "say": "Tapi lalu Mimi berkata, ini kue terbaik yang pernah ada!",
+   "say": "Kue ini enak sekali! Ini ulang tahun terbaik!",
+   "who": "mimi",
    "cam": "med mimi",
    "do": [
     "kue arc 0 -0.2 1.2 0.8 0 @Tapi",
@@ -130,6 +132,7 @@
   },
   {
    "say": "Selamat ulang tahun, Mimi!",
+   "who": "bobi",
    "cam": "two bobi mimi +push",
    "do": [
     "bobi jump 1.6 @Selamat",

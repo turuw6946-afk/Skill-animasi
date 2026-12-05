@@ -69,6 +69,8 @@ def material(name: str, color: str, roughness: float = 0.48, metallic: float = 0
 def add_primitive(kind: str, name: str, location=(0, 0, 0), scale=(1, 1, 1), mat=None, parent=None, rotation=(0, 0, 0)):
     if kind == "sphere":
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, radius=1, location=(0, 0, 0))
+    elif kind == "ico":
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1, location=(0, 0, 0))
     elif kind == "cube":
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0))
     elif kind == "cylinder":
@@ -93,6 +95,13 @@ def add_primitive(kind: str, name: str, location=(0, 0, 0), scale=(1, 1, 1), mat
     if kind in {"sphere", "cylinder", "torus"}:
         for polygon in obj.data.polygons:
             polygon.use_smooth = True
+    elif kind == "cube":
+        bevel = obj.modifiers.new("Soft toy edges", "BEVEL")
+        bevel.width = 0.055
+        bevel.segments = 3
+        bevel.limit_method = "ANGLE"
+        normals = obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
+        normals.keep_sharp = True
     return obj
 
 
@@ -144,31 +153,32 @@ def create_hat(parent, hat, color):
     hat_mat = material(f"hat-{color}", color, 0.4)
     dark_mat = material("hat-trim", "#653c2c", 0.6)
     if hat == "cap":
-        add_primitive("sphere", "Cap crown", (0, 0.02, 1.62), (0.43, 0.39, 0.19), hat_mat, parent)
-        add_primitive("sphere", "Cap brim", (0, -0.31, 1.54), (0.45, 0.25, 0.06), hat_mat, parent)
+        add_primitive("sphere", "Cap crown", (0, 0.01, 1.79), (0.46, 0.40, 0.20), hat_mat, parent)
+        add_primitive("sphere", "Cap brim", (0, -0.34, 1.70), (0.48, 0.27, 0.055), hat_mat, parent)
     elif hat == "crown":
-        add_primitive("cylinder", "Crown band", (0, 0, 1.58), (0.31, 0.27, 0.11), hat_mat, parent)
-        for x in (-0.19, 0, 0.19):
-            add_primitive("cone", "Crown point", (x, 0, 1.78), (0.11, 0.11, 0.19), hat_mat, parent)
+        add_primitive("cylinder", "Crown band", (0, 0, 1.78), (0.32, 0.28, 0.11), hat_mat, parent)
+        for x in (-0.20, 0, 0.20):
+            add_primitive("cone", "Crown point", (x, 0, 1.96), (0.11, 0.11, 0.18), hat_mat, parent)
+        add_primitive("torus", "Crown jewel setting", (0, -0.27, 1.78), (0.12, 0.06, 0.12), dark_mat, parent, (math.pi / 2, 0, 0))
     elif hat == "tuft":
-        for index, x in enumerate((-0.13, 0, 0.13)):
-            add_primitive("sphere", "Hair tuft", (x, 0.01, 1.62 + (index == 1) * 0.06), (0.10, 0.11, 0.20), hat_mat, parent, (0, 0, (index - 1) * 0.18))
+        for index, x in enumerate((-0.14, 0, 0.14)):
+            add_primitive("sphere", "Hair tuft", (x, 0.01, 1.78 + (index == 1) * 0.08), (0.11, 0.12, 0.22), hat_mat, parent, (0, 0, (index - 1) * 0.18))
     elif hat == "antenna":
-        add_primitive("cylinder", "Antenna stem", (0, 0, 1.70), (0.035, 0.035, 0.18), dark_mat, parent)
-        add_primitive("sphere", "Antenna orb", (0, 0, 1.92), (0.11, 0.11, 0.11), material("antenna-glow", "#ffe36e", 0.3, emission=0.25), parent)
+        add_primitive("cylinder", "Antenna stem", (0, 0, 1.91), (0.035, 0.035, 0.18), dark_mat, parent)
+        add_primitive("sphere", "Antenna orb", (0, 0, 2.14), (0.12, 0.12, 0.12), material("antenna-glow", "#ffe36e", 0.3, emission=0.25), parent)
     elif hat == "bow":
-        add_primitive("sphere", "Bow left", (-0.31, -0.07, 1.43), (0.19, 0.08, 0.13), hat_mat, parent, (0, 0, -0.4))
-        add_primitive("sphere", "Bow right", (-0.08, -0.07, 1.43), (0.19, 0.08, 0.13), hat_mat, parent, (0, 0, 0.4))
-        add_primitive("sphere", "Bow knot", (-0.20, -0.13, 1.43), (0.07, 0.05, 0.08), dark_mat, parent)
+        add_primitive("sphere", "Bow left", (-0.34, -0.33, 1.61), (0.18, 0.08, 0.13), hat_mat, parent, (0, 0, -0.4))
+        add_primitive("sphere", "Bow right", (-0.12, -0.33, 1.61), (0.18, 0.08, 0.13), hat_mat, parent, (0, 0, 0.4))
+        add_primitive("sphere", "Bow knot", (-0.23, -0.405, 1.61), (0.07, 0.045, 0.08), dark_mat, parent)
     elif hat == "party":
-        add_primitive("cone", "Party hat", (0, 0, 1.75), (0.25, 0.25, 0.43), hat_mat, parent)
-        add_primitive("sphere", "Party pom", (0, 0, 2.00), (0.08, 0.08, 0.08), material("party-pom", "#fff1b8"), parent)
+        add_primitive("cone", "Party hat", (0, 0, 1.94), (0.27, 0.27, 0.42), hat_mat, parent)
+        add_primitive("sphere", "Party pom", (0, 0, 2.20), (0.09, 0.09, 0.09), material("party-pom", "#fff1b8"), parent)
     elif hat == "cat":
         for x in (-0.25, 0.25):
-            add_primitive("cone", "Cat ear", (x, 0, 1.68), (0.20, 0.17, 0.33), hat_mat, parent, (0, 0, -x * 0.8))
+            add_primitive("cone", "Cat ear", (x, 0, 1.79), (0.20, 0.17, 0.33), hat_mat, parent, (0, 0, -x * 0.8))
     elif hat == "bunny":
         for x in (-0.16, 0.16):
-            add_primitive("sphere", "Bunny ear", (x, 0, 1.75), (0.12, 0.11, 0.36), hat_mat, parent, (0, 0, -x * 1.8))
+            add_primitive("sphere", "Bunny ear", (x, 0, 1.95), (0.12, 0.11, 0.36), hat_mat, parent, (0, 0, -x * 1.8))
 
 
 def create_character(name, config):
@@ -181,29 +191,35 @@ def create_character(name, config):
     ink = material("face-ink", "#281c29", 0.34)
     pupil_mat = material("eye-pupil", "#211b2e", 0.2)
     blush_mat = material("blush", "#ff9bab", 0.7)
-    body = add_primitive("sphere", f"{name} bean body", (0, 0, 0.92), (0.58, 0.47, 0.83), body_mat, root)
-    add_primitive("sphere", f"{name} belly patch", (0, -0.414, 0.61), (0.31, 0.065, 0.42), belly_mat, root)
+    nose_mat = material("nose-coral", "#e78378", 0.38)
+
+    # Compact chibi proportions: separate torso and oversized head give the
+    # character a readable silhouette instead of a single floating bean.
+    body = add_primitive("sphere", f"{name} rounded torso", (0, 0, 0.68), (0.44, 0.38, 0.57), body_mat, root)
+    add_primitive("sphere", f"{name} soft belly", (0, -0.35, 0.66), (0.25, 0.07, 0.34), belly_mat, root)
+    add_primitive("sphere", f"{name} round head", (0, -0.015, 1.32), (0.49, 0.42, 0.49), body_mat, root)
     eyes, pupils = [], []
     for side in (-1, 1):
-        eye = add_primitive("sphere", f"{name} eye", (side * 0.19, -0.455, 1.16), (0.125, 0.075, 0.16), white, root)
-        pupil = add_primitive("sphere", f"{name} pupil", (side * 0.19, -0.520, 1.15), (0.060, 0.040, 0.083), pupil_mat, root)
-        add_primitive("sphere", f"{name} eye glint", (side * 0.19 - 0.021, -0.554, 1.18), (0.022, 0.014, 0.025), white, root)
-        add_primitive("sphere", f"{name} cheek", (side * 0.33, -0.437, 0.88), (0.08, 0.025, 0.035), blush_mat, root)
-        add_primitive("cube", f"{name} brow", (side * 0.19, -0.465, 1.36), (0.16, 0.055, 0.035), ink, root, (0, 0, -side * 0.12))
+        eye = add_primitive("sphere", f"{name} eye white", (side * 0.17, -0.418, 1.41), (0.135, 0.075, 0.16), white, root)
+        pupil = add_primitive("sphere", f"{name} pupil", (side * 0.17, -0.485, 1.405), (0.063, 0.042, 0.088), pupil_mat, root)
+        add_primitive("sphere", f"{name} eye glint", (side * 0.17 - 0.022, -0.522, 1.442), (0.024, 0.016, 0.028), white, root)
+        add_primitive("sphere", f"{name} cheek", (side * 0.31, -0.344, 1.18), (0.085, 0.027, 0.045), blush_mat, root)
+        add_primitive("cube", f"{name} soft brow", (side * 0.17, -0.405, 1.625), (0.15, 0.035, 0.028), ink, root, (0, 0, -side * 0.12))
         eyes.append(eye)
         pupils.append((pupil, side))
-    mouth = add_primitive("sphere", f"{name} mouth", (0, -0.486, 0.83), (0.13, 0.045, 0.055), ink, root)
+    add_primitive("sphere", f"{name} nose", (0, -0.45, 1.205), (0.055, 0.04, 0.045), nose_mat, root)
+    mouth = add_primitive("sphere", f"{name} smile", (0, -0.414, 1.045), (0.13, 0.035, 0.052), ink, root)
     arm_pivots = []
     for side in (-1, 1):
-        pivot = add_empty(f"{name} arm pivot", (side * 0.48, 0, 1.00), root)
-        add_primitive("sphere", f"{name} arm", (0, 0, -0.20), (0.12, 0.13, 0.28), body_mat, pivot)
-        hand = add_primitive("sphere", f"{name} hand", (0, -0.01, -0.43), (0.13, 0.12, 0.13), body_mat, pivot)
+        pivot = add_empty(f"{name} arm pivot", (side * 0.39, 0, 0.91), root)
+        add_primitive("sphere", f"{name} upper arm", (0, 0, -0.19), (0.12, 0.14, 0.25), body_mat, pivot)
+        add_primitive("sphere", f"{name} hand", (0, -0.015, -0.39), (0.13, 0.12, 0.13), body_mat, pivot)
         arm_pivots.append(pivot)
     legs = []
     shoe_mat = material("shoe-dark", "#513c4d", 0.5)
     for side in (-1, 1):
-        leg = add_primitive("sphere", f"{name} leg", (side * 0.20, 0, 0.26), (0.13, 0.15, 0.25), body_mat, root)
-        add_primitive("sphere", f"{name} shoe", (side * 0.21, -0.07, 0.09), (0.17, 0.24, 0.10), shoe_mat, root)
+        leg = add_primitive("sphere", f"{name} short leg", (side * 0.17, 0, 0.25), (0.13, 0.15, 0.23), body_mat, root)
+        add_primitive("sphere", f"{name} rounded shoe", (side * 0.18, -0.07, 0.08), (0.17, 0.23, 0.09), shoe_mat, root)
         legs.append(leg)
     create_hat(root, config.get("hat", "none"), config.get("hc", "#ffd54a"))
     return {
@@ -234,6 +250,22 @@ def make_star_mesh(name, color, parent=None, location=(0, 0, 0), scale=(1, 1, 1)
     return obj
 
 
+def make_house_gable(name, root, wall_mat):
+    vertices = [
+        (-0.93, -0.82, 1.76), (0.93, -0.82, 1.76), (0, -0.82, 2.44),
+        (-0.93, 0.82, 1.76), (0, 0.82, 2.44), (0.93, 0.82, 1.76),
+    ]
+    mesh = bpy.data.meshes.new(f"{name} gable mesh")
+    mesh.from_pydata(vertices, [], [(0, 1, 2), (3, 4, 5)])
+    mesh.materials.append(wall_mat)
+    mesh.update()
+    obj = bpy.data.objects.new(f"{name} gable ends", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent = root
+    obj.location = (0, 0, 0)
+    return obj
+
+
 def create_prop(name, config):
     at = config.get("at", [0, 0])
     root = add_empty(f"Prop {name}", _prop_location(at))
@@ -247,63 +279,120 @@ def create_prop(name, config):
 
     if kind == "ball":
         add_primitive("sphere", f"{name} ball", (0, 0, 0.46), (0.45, 0.45, 0.45), prop_mat, root)
+        make_star_mesh(f"{name} ball badge", material("ball-badge", "#fff0bd", 0.42), root, (0, -0.47, 0.46), (0.18, 0.018, 0.18))
+        for x, z in ((-0.22, 0.60), (0.22, 0.32)):
+            add_primitive("sphere", f"{name} ball panel", (x, -0.34, z), (0.055, 0.028, 0.055), material("ball-panel", "#fff0bd", 0.45), root)
     elif kind == "crate":
         add_primitive("cube", f"{name} crate", (0, 0, 0.4), (0.8, 0.8, 0.8), wood, root)
         for x in (-0.29, 0.29):
             add_primitive("cube", f"{name} crate slat", (x, -0.405, 0.4), (0.08, 0.035, 0.78), material("crate-highlight", "#d59b5e"), root)
     elif kind == "tree":
-        add_primitive("cylinder", f"{name} trunk", (0, 0, 0.65), (0.16, 0.16, 0.66), wood, root)
-        add_primitive("sphere", f"{name} canopy", (0, 0, 1.55), (0.72, 0.70, 0.76), prop_mat if config.get("c") else green, root)
-        add_primitive("sphere", f"{name} canopy top", (0.24, 0.04, 2.0), (0.48, 0.45, 0.48), prop_mat if config.get("c") else material("tree-highlight", "#6cc969"), root)
+        leaves = prop_mat if config.get("c") else green
+        bright_leaves = material("tree-highlight", "#6cc969", 0.72)
+        add_primitive("cylinder", f"{name} sturdy trunk", (0, 0, 0.66), (0.17, 0.17, 0.68), wood, root)
+        add_primitive("cylinder", f"{name} left branch", (-0.22, 0, 1.18), (0.08, 0.08, 0.42), wood, root, (0, -0.55, 0))
+        add_primitive("cylinder", f"{name} right branch", (0.22, 0, 1.18), (0.08, 0.08, 0.42), wood, root, (0, 0.55, 0))
+        add_primitive("sphere", f"{name} canopy center", (0, 0, 1.58), (0.63, 0.61, 0.67), leaves, root)
+        add_primitive("sphere", f"{name} canopy left", (-0.40, 0.02, 1.60), (0.45, 0.45, 0.48), bright_leaves, root)
+        add_primitive("sphere", f"{name} canopy right", (0.40, 0.04, 1.60), (0.45, 0.45, 0.48), leaves, root)
+        add_primitive("sphere", f"{name} canopy crown", (0, 0.02, 1.97), (0.43, 0.42, 0.46), bright_leaves, root)
     elif kind == "rock":
-        add_primitive("sphere", f"{name} rock", (0, 0, 0.29), (0.58, 0.46, 0.34), prop_mat, root, (0.12, 0.08, 0.25))
+        rock_mat = prop_mat if config.get("c") else material(f"rock-{name}", "#8e9ba3", 0.9)
+        add_primitive("ico", f"{name} faceted stone", (0, 0, 0.30), (0.58, 0.46, 0.37), rock_mat, root, (0.12, 0.08, 0.25))
+        add_primitive("ico", f"{name} stone facet", (-0.23, -0.25, 0.37), (0.23, 0.18, 0.16), material("stone-highlight", "#b0bbc0", 0.85), root, (0.1, 0.2, 0.35))
     elif kind == "house":
-        add_primitive("cube", f"{name} walls", (0, 0, 0.90), (2.0, 1.65, 1.8), prop_mat, root)
-        add_primitive("cone", f"{name} roof", (0, 0, 2.12), (1.42, 1.24, 0.80), material("roof-red", "#d75d55"), root, (0, 0, math.pi / 4))
-        add_primitive("cube", f"{name} door", (0, -0.84, 0.47), (0.42, 0.06, 0.92), wood, root)
+        wall_mat = material(f"house-walls-{name}", config.get("c", "#f4d29c"), 0.72)
+        roof_mat = material(f"house-roof-{name}", "#d75d55", 0.52)
+        glass = material("window-blue", "#a5dfff", 0.2, 0.08)
+        add_primitive("cube", f"{name} rounded walls", (0, 0, 0.88), (1.85, 1.62, 1.76), wall_mat, root)
+        make_house_gable(name, root, wall_mat)
+        add_primitive("sphere", f"{name} attic window frame", (0, -0.86, 2.13), (0.13, 0.05, 0.13), material("window-frame", "#fff0cd", 0.6), root)
+        add_primitive("sphere", f"{name} attic window glass", (0, -0.91, 2.13), (0.085, 0.03, 0.085), glass, root)
+        roof_angle = math.atan2(0.68, 1.10)
+        add_primitive("cube", f"{name} left roof plane", (-0.55, 0, 2.10), (0.75, 1.02, 0.075), roof_mat, root, (0, -roof_angle, 0))
+        add_primitive("cube", f"{name} right roof plane", (0.55, 0, 2.10), (0.75, 1.02, 0.075), roof_mat, root, (0, roof_angle, 0))
+        add_primitive("cube", f"{name} roof ridge trim", (0, 0, 2.43), (0.06, 1.04, 0.07), material("roof-ridge", "#a94242"), root)
+        add_primitive("cube", f"{name} front door", (0, -0.83, 0.46), (0.43, 0.08, 0.90), wood, root)
+        add_primitive("sphere", f"{name} brass door knob", (0.25, -0.91, 0.48), (0.045, 0.035, 0.045), material("door-brass", "#f6c65b", 0.25, 0.5), root)
         for x in (-0.62, 0.62):
-            add_primitive("cube", f"{name} window", (x, -0.84, 1.12), (0.34, 0.07, 0.36), material("window-blue", "#a5dfff", 0.2, 0.08), root)
+            add_primitive("cube", f"{name} window frame", (x, -0.84, 1.18), (0.32, 0.075, 0.34), material("window-frame", "#fff0cd", 0.6), root)
+            add_primitive("cube", f"{name} blue window", (x, -0.90, 1.18), (0.24, 0.035, 0.25), glass, root)
+            add_primitive("cube", f"{name} window crossbar", (x, -0.925, 1.18), (0.025, 0.02, 0.25), wood, root)
+            add_primitive("cube", f"{name} window sill", (x, -0.91, 0.98), (0.39, 0.12, 0.06), wood, root)
+        add_primitive("cube", f"{name} chimney", (0.55, 0.18, 2.28), (0.16, 0.16, 0.40), material("chimney-brick", "#bc6b58", 0.8), root)
+        add_primitive("cube", f"{name} chimney cap", (0.55, 0.18, 2.50), (0.22, 0.20, 0.06), material("chimney-cap", "#a94f45", 0.8), root)
     elif kind == "cake":
-        add_primitive("cylinder", f"{name} cake base", (0, 0, 0.26), (0.70, 0.70, 0.26), prop_mat, root)
-        add_primitive("cylinder", f"{name} icing", (0, 0, 0.58), (0.53, 0.53, 0.20), white, root)
-        add_primitive("cylinder", f"{name} frosting", (0, 0, 0.77), (0.48, 0.48, 0.08), material("pink-frosting", "#ff91b8"), root)
-        add_primitive("cylinder", f"{name} candle", (0, 0, 1.02), (0.04, 0.04, 0.19), red, root)
-        add_primitive("sphere", f"{name} flame", (0, 0, 1.25), (0.06, 0.06, 0.10), material("flame", "#ffca59", 0.3, emission=0.3), root)
+        cake_mat = material(f"cake-base-{name}", config.get("c", "#e8a064"), 0.48)
+        frosting = material("strawberry-frosting", "#ff91b8", 0.35)
+        sprinkles = [material(f"sprinkle-{index}", shade, 0.32, emission=0.04) for index, shade in enumerate(("#ffe16a", "#64b8de", "#82cf85", "#fff6df"))]
+        berry = material("cake-berry", "#e85a52", 0.34)
+        leaf = material("cake-leaf", "#69b765", 0.45)
+        add_primitive("cylinder", f"{name} sponge base", (0, 0, 0.27), (0.66, 0.66, 0.27), cake_mat, root)
+        add_primitive("cylinder", f"{name} cream layer", (0, 0, 0.53), (0.65, 0.65, 0.075), white, root)
+        add_primitive("cylinder", f"{name} pink icing top", (0, 0, 0.63), (0.62, 0.62, 0.08), frosting, root)
+        for index in range(8):
+            angle = index * math.tau / 8
+            add_primitive("sphere", f"{name} icing drip", (math.cos(angle) * 0.56, math.sin(angle) * 0.56, 0.52), (0.07, 0.07, 0.12), frosting, root)
+        for index in range(8):
+            angle = index * math.tau / 8 + 0.2
+            sprinkle = sprinkles[index % len(sprinkles)]
+            add_primitive("sphere", f"{name} sprinkle", (math.cos(angle) * 0.34, math.sin(angle) * 0.34, 0.715), (0.045, 0.025, 0.015), sprinkle, root, (0, 0, angle))
+        for index, x in enumerate((-0.22, 0.22)):
+            add_primitive("sphere", f"{name} berry", (x, 0.12, 0.78), (0.075, 0.075, 0.10), berry, root)
+            add_primitive("sphere", f"{name} berry leaf", (x, 0.12, 0.86), (0.06, 0.045, 0.025), leaf, root)
+        add_primitive("cylinder", f"{name} candle", (0, 0, 0.88), (0.035, 0.035, 0.18), red, root)
+        add_primitive("sphere", f"{name} flame", (0, 0, 1.10), (0.07, 0.07, 0.11), material("flame", "#ffca59", 0.3, emission=0.3), root)
     elif kind == "balloon":
-        add_primitive("sphere", f"{name} balloon", (0, 0, 1.28), (0.43, 0.39, 0.53), prop_mat, root)
-        add_primitive("cylinder", f"{name} balloon string", (0, 0, 0.63), (0.012, 0.012, 0.56), white, root)
+        add_primitive("sphere", f"{name} balloon", (0, 0, 1.32), (0.43, 0.39, 0.53), prop_mat, root)
+        add_primitive("sphere", f"{name} balloon highlight", (-0.12, -0.35, 1.48), (0.07, 0.035, 0.13), white, root)
+        add_primitive("cone", f"{name} balloon knot", (0, 0, 0.78), (0.09, 0.09, 0.11), prop_mat, root, (math.pi, 0, 0))
+        add_primitive("cylinder", f"{name} balloon string", (0, 0, 0.39), (0.012, 0.012, 0.36), white, root)
     elif kind == "star":
-        make_star_mesh(f"{name} star", prop_mat, root, (0, 0, 0.7), (0.75, 0.08, 0.75))
+        make_star_mesh(f"{name} five-point star", prop_mat, root, (0, 0, 0.72), (0.75, 0.06, 0.75))
     elif kind == "coin":
-        add_primitive("cylinder", f"{name} coin", (0, 0, 0.58), (0.34, 0.07, 0.34), material("gold", "#ffc83a", 0.25, 0.65), root, (math.pi / 2, 0, 0))
+        gold = material("gold", "#ffc83a", 0.24, 0.55)
+        coin_face = material("coin-emboss", "#ffe896", 0.32, 0.25)
+        add_primitive("cylinder", f"{name} coin", (0, 0, 0.58), (0.34, 0.07, 0.34), gold, root, (math.pi / 2, 0, 0))
+        make_star_mesh(f"{name} coin emblem", coin_face, root, (0, -0.075, 0.58), (0.15, 0.018, 0.15))
     elif kind == "flower":
         add_primitive("cylinder", f"{name} stem", (0, 0, 0.42), (0.035, 0.035, 0.42), green, root)
-        add_primitive("sphere", f"{name} flower center", (0, 0, 0.9), (0.13, 0.13, 0.13), material("flower-center", "#ffd23f"), root)
+        add_primitive("sphere", f"{name} left leaf", (-0.13, -0.01, 0.48), (0.16, 0.07, 0.08), material("flower-leaf", "#5eae58"), root, (0, 0.3, -0.45))
+        add_primitive("sphere", f"{name} right leaf", (0.13, 0.02, 0.59), (0.15, 0.07, 0.08), green, root, (0, -0.25, 0.45))
+        add_primitive("sphere", f"{name} flower center", (0, -0.08, 0.92), (0.14, 0.09, 0.14), material("flower-center", "#ffd23f"), root)
+        petal_mat = prop_mat
         for index in range(6):
             angle = index * math.tau / 6
-            add_primitive("sphere", f"{name} petal", (math.cos(angle) * 0.19, math.sin(angle) * 0.19, 0.9), (0.13, 0.10, 0.09), prop_mat, root)
+            add_primitive("sphere", f"{name} petal", (math.cos(angle) * 0.20, -0.07, 0.92 + math.sin(angle) * 0.20), (0.14, 0.075, 0.13), petal_mat, root)
     elif kind == "mushroom":
-        add_primitive("cylinder", f"{name} mushroom stem", (0, 0, 0.28), (0.16, 0.16, 0.28), white, root)
-        add_primitive("sphere", f"{name} mushroom cap", (0, 0, 0.63), (0.46, 0.43, 0.25), prop_mat, root)
-        for x in (-0.18, 0.18):
-            add_primitive("sphere", f"{name} mushroom spot", (x, -0.37, 0.70), (0.07, 0.035, 0.045), white, root)
+        add_primitive("cylinder", f"{name} mushroom stem", (0, 0, 0.30), (0.17, 0.17, 0.30), white, root)
+        add_primitive("sphere", f"{name} mushroom cap", (0, 0, 0.67), (0.48, 0.44, 0.27), prop_mat, root)
+        for x, y, z in ((-0.20, -0.39, 0.72), (0.18, -0.40, 0.72), (0, -0.44, 0.70), (0.28, -0.38, 0.64)):
+            add_primitive("sphere", f"{name} cap spot", (x, y, z), (0.075, 0.035, 0.045), white, root)
     elif kind == "gift":
-        add_primitive("cube", f"{name} gift box", (0, 0, 0.38), (0.76, 0.70, 0.76), prop_mat, root)
-        add_primitive("cube", f"{name} ribbon front", (0, -0.36, 0.38), (0.12, 0.03, 0.77), material("gift-ribbon", "#ffe16a"), root)
-        add_primitive("cube", f"{name} gift lid", (0, 0, 0.80), (0.84, 0.76, 0.12), material("gift-lid", "#ffe16a"), root)
-        add_primitive("torus", f"{name} bow", (0, 0, 0.96), (0.22, 0.12, 0.14), material("gift-bow", "#ff668c"), root)
+        ribbon = material("gift-ribbon", "#ffe16a", 0.38)
+        bow = material("gift-bow", "#ff668c", 0.36)
+        add_primitive("cube", f"{name} wrapped box", (0, 0, 0.38), (0.76, 0.70, 0.76), prop_mat, root)
+        add_primitive("cube", f"{name} front ribbon", (0, -0.36, 0.38), (0.12, 0.035, 0.77), ribbon, root)
+        add_primitive("cube", f"{name} side ribbon", (0, 0, 0.38), (0.12, 0.71, 0.035), ribbon, root)
+        add_primitive("cube", f"{name} lid", (0, 0, 0.80), (0.84, 0.76, 0.12), ribbon, root)
+        add_primitive("sphere", f"{name} bow left loop", (-0.13, -0.06, 0.97), (0.17, 0.10, 0.09), bow, root, (0, 0, -0.35))
+        add_primitive("sphere", f"{name} bow right loop", (0.13, -0.06, 0.97), (0.17, 0.10, 0.09), bow, root, (0, 0, 0.35))
+        add_primitive("sphere", f"{name} bow knot", (0, -0.11, 0.97), (0.07, 0.05, 0.07), ribbon, root)
     elif kind == "heart":
-        add_primitive("sphere", f"{name} heart lobe", (-0.18, 0, 0.83), (0.25, 0.19, 0.25), prop_mat, root)
-        add_primitive("sphere", f"{name} heart lobe", (0.18, 0, 0.83), (0.25, 0.19, 0.25), prop_mat, root)
-        add_primitive("cone", f"{name} heart point", (0, 0, 0.56), (0.31, 0.22, 0.34), prop_mat, root, (math.pi, 0, 0))
+        heart_mat = material(f"heart-{name}", color if config.get("c") else "#ed4968", 0.32)
+        add_primitive("sphere", f"{name} heart lobe", (-0.18, 0, 0.83), (0.26, 0.20, 0.26), heart_mat, root)
+        add_primitive("sphere", f"{name} heart lobe", (0.18, 0, 0.83), (0.26, 0.20, 0.26), heart_mat, root)
+        add_primitive("cone", f"{name} heart point", (0, 0, 0.57), (0.34, 0.22, 0.35), heart_mat, root, (math.pi, 0, 0))
     elif kind == "sign":
         add_primitive("cylinder", f"{name} sign post", (0, 0, 0.72), (0.06, 0.06, 0.72), wood, root)
-        add_primitive("cube", f"{name} sign board", (0, -0.04, 1.38), (1.0, 0.12, 0.55), prop_mat, root)
+        add_primitive("cube", f"{name} sign board", (0, -0.05, 1.38), (1.0, 0.12, 0.55), prop_mat, root)
+        make_star_mesh(f"{name} sign emblem", material("sign-emblem", "#ffe36e", 0.3), root, (0, -0.18, 1.38), (0.24, 0.025, 0.24))
     elif kind == "cloud":
-        for index, (x, z, radius) in enumerate(((-0.5, 0, 0.55), (0, 0.2, 0.70), (0.52, 0, 0.48))):
-            add_primitive("sphere", f"{name} cloud puff", (x, 0, z + 0.9), (radius, radius * 0.72, radius * 0.60), material("cloud-white", "#ffffff", 0.9), root)
+        cloud_mat = material("cloud-white", "#ffffff", 0.9)
+        for index, (x, y, radius) in enumerate(((-0.5, 0, 0.55), (0, 0.2, 0.70), (0.52, 0, 0.48))):
+            add_primitive("sphere", f"{name} cloud puff", (x, 0, y + 1.65), (radius, radius * 0.72, radius * 0.60), cloud_mat, root)
     root.scale = (float(config.get("s", 1)),) * 3
-    return {"root": root, "parts": list(root.children), "config": config, "kind": kind, "initial": list(_prop_location(at))}
+    return {"root": root, "parts": descendants(root), "config": config, "kind": kind, "initial": list(_prop_location(at))}
 
 
 def add_ground_and_backdrop(env_name):
@@ -697,7 +786,7 @@ def _camera_shot_goal(shot, time, spec, characters, props):
         focus = _target_position(target, characters, props)
         if mode == "close":
             focus.z += 0.18
-            width, height, lens = 1.7, 1.9, 65.0
+            width, height, lens = 2.0, 2.4, 65.0
         elif mode == "low":
             width, height, lens = 3.0, 3.0, 42.0
         elif mode == "follow":
@@ -869,7 +958,7 @@ def animasi_frame_update(spec, scene, characters, props, char_tracks, prop_track
                         mouth_open = max(mouth_open, number(line["env"][index]))
             rig["mouth"].scale = (mouth_scale[0], mouth_scale[1], max(mouth_scale[2], 0.035 + mouth_open * 0.12))
             for eye in rig["eyes"]:
-                eye.scale = (0.125, 0.075, 0.16 * eye_scale)
+                eye.scale = (0.135, 0.075, 0.16 * eye_scale)
             target_x = None
             if isinstance(look, (list, tuple)) and look:
                 target_x = number(look[0], root.location.x)
@@ -879,7 +968,7 @@ def animasi_frame_update(spec, scene, characters, props, char_tracks, prop_track
                 target_x = props[look]["root"].location.x
             pupil_shift = 0.0 if target_x is None else max(-0.045, min(0.045, (target_x - root.location.x) * 0.025))
             for pupil, side in rig["pupils"]:
-                pupil.location.x = side * 0.19 + pupil_shift
+                pupil.location.x = side * 0.17 + pupil_shift
 
             pop_scale = 1.0
             for event in events:

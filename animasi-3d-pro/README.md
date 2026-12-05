@@ -4,7 +4,7 @@ Skill ringkas berbahasa Indonesia untuk membuat cerita animasi kartun 3D dan mer
 
 ## Penting untuk Claude Free di Android
 
-Claude Android tidak dapat menjalankan Blender, FFmpeg, atau skrip lokal di ponsel. ZIP ini bisa dipakai sebagai instruksi/contoh; ketersediaan fitur Custom Skills bergantung pada akun dan aplikasi. Jika fitur Skills tidak muncul, tempel prompt di `PROMPT-ANDROID.md` dan lampirkan `SPEC.md` atau contoh JSON agar formatnya tepat.
+Claude Android tidak dapat menjalankan Blender, FFmpeg, TTS, atau skrip lokal di ponsel. ZIP ini bisa dipakai sebagai instruksi/contoh; ketersediaan fitur Custom Skills bergantung pada akun dan aplikasi. Jika fitur Skills tidak muncul, tempel prompt di `PROMPT-ANDROID.md` dan lampirkan `SPEC.md` atau contoh JSON agar formatnya tepat.
 
 Alur yang realistis:
 1. Minta Claude membuat satu `story.json` ringkas di Android.
@@ -78,7 +78,11 @@ Gunakan `--help` untuk opsi durasi, TTS, dan render. Blender memakai frame JPEG 
 
 Mode hemat token: satu cerita pendek, satu JSON, satu validasi, satu render, jawaban akhir ringkas. Hindari meminta Claude mengulang kode engine besar.
 
-`voice`: `ardi` atau `gadis` memakai Edge TTS; `eleven:<voice_id>` untuk ElevenLabs dengan `ELEVEN_API_KEY`; `espeak` bersifat lokal tetapi terdengar lebih sintetis. Teks untuk Edge/ElevenLabs dikirim ke layanan tersebut. Untuk naskah privat gunakan `--provider espeak` atau `silent`. Jangan pernah menaruh kunci API dalam story JSON/Git.
+### Suara otomatis per karakter
+
+Isi `who` pada shot dialog, misalnya `"who":"mimi"`; saat render, profil suara dipilih otomatis per karakter dan bibirnya ikut tersinkron. Urutan `cast` menentukan assignment stabil: karakter pertama memakai `voice` (default Ardi), karakter kedua memakai suara Neural Indonesia lain, lalu karakter tambahan memakai variasi pitch/kecepatan. Ini bukan voice cloning: pilihan otomatis bawaan terbatas pada dua timbre Edge Neural (`Ardi`/`Gadis`). Override manual tetap tersedia, misalnya `"voices":{"bobi":"ardi","mimi":"gadis"}`. Shot tanpa `who` memakai profil `narrator` bila disetel, selain itu suara global.
+
+Provider `auto` memakai Edge TTS (butuh internet), lalu mencoba eSpeak dan `silent` bila layanan/dependensi gagal; ia mencoba ElevenLabs lebih dulu hanya untuk `eleven:<voice_id>` dengan `ELEVEN_API_KEY`. eSpeak lokal terdengar sintetis, memakai satu timbre Indonesia, dan hanya membedakan karakter lewat pitch/kecepatan. Untuk ElevenLabs, tetapkan ID unik di `voices` untuk setiap karakter yang perlu timbre berbeda; satu ID global tidak membuat suara baru, dan ElevenLabs mengabaikan variasi rate/pitch otomatis. Provider yang dipaksa dengan `--provider` tidak fallback ke provider lain. Edge/ElevenLabs mengirim teks ke layanan mereka. Untuk naskah privat gunakan `--provider espeak` atau `silent`. Jangan pernah menaruh kunci API dalam story JSON/Git.
 
 ## Paket ZIP
 

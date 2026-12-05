@@ -56,6 +56,91 @@ def slugify(title: str) -> str:
     return slug or "animasi-3d"
 
 
+_AUTO_RATE_STEPS = (0, 3, -3, 6, -6)
+_AUTO_PITCH_STEPS = (0, 8, -8, 16, -16)
+
+
+def _voice_alias(voice: str) -> str | None:
+    if voice in {"ardi", "id-ID-ArdiNeural"}:
+        return "ardi"
+    if voice in {"gadis", "id-ID-GadisNeural"}:
+        return "gadis"
+    return None
+
+
+def _shift_voice_setting(value: str, suffix: str, offset: int, minimum: int, maximum: int) -> str:
+    match = re.fullmatch(rf"([+-])(\d+){re.escape(suffix)}", value)
+    if not match or offset == 0:
+        return value
+    base = int(match.group(1) + match.group(2))
+    shifted = max(minimum, min(maximum, base + offset))
+    return f"{shifted:+d}{suffix}"
+
+
+def build_voice_profiles(
+    cast: dict[str, Any],
+    voices: dict[str, str],
+    default_voice: str = "ardi",
+    rate: str = "+4%",
+    pitch: str = "+0Hz",
+    provider: str = "auto",
+) -> dict[str, dict[str, str]]:
+    """Resolve a stable, distinct TTS profile for every named character.
+
+    ``voices`` explicitly overrides automatic assignment without changing the
+    story-wide rate/pitch. The top-level voice seeds automatic assignment. Forced
+    ElevenLabs uses supplied IDs as-is; unique IDs must be configured per speaker.
+    """
+    configured = voices if isinstance(voices, dict) else {}
+    default_voice = configured.get("_", default_voice)
+    if provider == "eleven":
+        return {
+            name: {"voice": configured.get(name, default_voice), "rate": rate, "pitch": pitch}
+            for name in cast
+        }
+
+    first_voice = default_voice
+    first_alias = _voice_alias(first_voice) or "ardi"
+    second_voice = "gadis" if first_alias == "ardi" else "ardi"
+    def profile_key(profile: dict[str, str]) -> tuple[str, str, str]:
+        # Treat an alias and its full Edge Neural name as the same voice.
+        voice = profile["voice"]
+        return (_voice_alias(voice) or voice, profile["rate"], profile["pitch"])
+
+    profiles: dict[str, dict[str, str]] = {}
+    used_profiles: set[tuple[str, str, str]] = set()
+    for name in cast:
+        if name in configured:
+            profile = {"voice": configured[name], "rate": rate, "pitch": pitch}
+            profiles[name] = profile
+            used_profiles.add(profile_key(profile))
+
+    style_count = len(_AUTO_RATE_STEPS) * len(_AUTO_PITCH_STEPS)
+    for index, name in enumerate(cast):
+        if name in profiles:
+            continue
+        base_voice = first_voice if index % 2 == 0 else second_voice
+        start_variant = index // 2
+        profile = None
+        for attempt in range(style_count):
+            variant = (start_variant + attempt) % style_count
+            rate_offset = _AUTO_RATE_STEPS[(variant // len(_AUTO_PITCH_STEPS)) % len(_AUTO_RATE_STEPS)]
+            pitch_offset = _AUTO_PITCH_STEPS[variant % len(_AUTO_PITCH_STEPS)]
+            candidate = {
+                "voice": base_voice,
+                "rate": _shift_voice_setting(rate, "%", rate_offset, -99, 99),
+                "pitch": _shift_voice_setting(pitch, "Hz", pitch_offset, -1000, 1000),
+            }
+            if profile_key(candidate) not in used_profiles:
+                profile = candidate
+                break
+        if profile is None:
+            profile = candidate
+        profiles[name] = profile
+        used_profiles.add(profile_key(profile))
+    return profiles
+
+
 def require_commands(commands: list[str]) -> None:
     missing = [command for command in commands if not shutil.which(command)]
     if missing:
@@ -353,17 +438,24 @@ def main() -> int:
 
         default_voice = story.get("voice", "ardi")
         voice_map = {"_": default_voice, **story.get("voices", {})}
+        voice_profiles = build_voice_profiles(
+            story["cast"], story.get("voices", {}), default_voice,
+            story.get("rate", "+4%"), story.get("pitch", "+0Hz"), args.provider,
+        )
         narrator = story.get("narrator")
         shots: list[dict[str, Any]] = story["shots"]
         cursor = 0.3
         timeline: list[dict[str, Any]] = []
         for index, source in enumerate(shots):
             speaker = source.get("who") or (narrator if source.get("say") else None)
-            voice = voice_map.get(speaker, voice_map["_"]) if speaker else voice_map["_"]
+            profile = voice_profiles.get(speaker) if speaker else None
+            voice = profile["voice"] if profile else (voice_map.get(speaker, voice_map["_"]) if speaker else voice_map["_"])
+            voice_rate = profile["rate"] if profile else story.get("rate", "+4%")
+            voice_pitch = profile["pitch"] if profile else story.get("pitch", "+0Hz")
             if source.get("say"):
                 result = tts.synth(
                     source["say"], voice, str(output_dir / "tts"), fps,
-                    story.get("rate", "+4%"), story.get("pitch", "+0Hz"),
+                    voice_rate, voice_pitch,
                     None if args.provider == "auto" else args.provider,
                     force=args.force_tts,
                 )

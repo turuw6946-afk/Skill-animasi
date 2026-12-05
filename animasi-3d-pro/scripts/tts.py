@@ -205,6 +205,19 @@ def _provider_order(requested: str, voice: str) -> list[str]:
     return order
 
 
+def _espeak_controls(rate: str, pitch: str, voice: str = "ardi") -> tuple[int, int]:
+    """Translate Edge-style settings to eSpeak, approximating Ardi/Gadis pitch."""
+    rate_match = re.fullmatch(r"([+-])(\d{1,3})%", rate)
+    pitch_match = re.fullmatch(r"([+-])(\d{1,4})Hz", pitch)
+    rate_percent = int((rate_match.group(1) if rate_match else "+") + (rate_match.group(2) if rate_match else "0"))
+    pitch_hz = int((pitch_match.group(1) if pitch_match else "+") + (pitch_match.group(2) if pitch_match else "0"))
+    if voice in {"gadis", "id-ID-GadisNeural"}:
+        pitch_hz += 10
+    speed = max(80, min(450, round(155 * (1 + rate_percent / 100))))
+    pitch_value = max(0, min(99, round(50 + pitch_hz / 2)))
+    return speed, pitch_value
+
+
 def _resample_to_wav(source: str, destination: str) -> None:
     _ff("-i", source, "-vn", "-ac", "1", "-ar", str(SR), "-c:a", "pcm_s16le", destination)
 
@@ -260,7 +273,8 @@ def synth(
                 if not executable:
                     raise RuntimeError("espeak-ng/espeak tidak terpasang.")
                 espeak_wav = f"{wav_path}.espeak.wav"
-                subprocess.run([executable, "-v", "id", "-s", "155", "-w", espeak_wav, text], check=True)
+                speed, pitch_value = _espeak_controls(rate, pitch, voice)
+                subprocess.run([executable, "-v", "id", "-s", str(speed), "-p", str(pitch_value), "-w", espeak_wav, text], check=True)
                 _resample_to_wav(espeak_wav, wav_path)
                 try:
                     os.remove(espeak_wav)
