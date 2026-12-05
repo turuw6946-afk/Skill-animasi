@@ -1,0 +1,133 @@
+# Panduan `story.json`
+
+`make.py` membaca satu JSON. Gunakan tanda petik ganda JSON (bukan Python), warna hex enam digit, dan angka koordinat dalam meter. Validasi dengan `python3 scripts/validate_story.py story.json` sebelum render.
+
+## Struktur minimum
+
+```json
+{
+  "title": "Bobi dan Kue yang Kabur",
+  "env": "day",
+  "mood": "fun",
+  "voice": "ardi",
+  "narrator": "bobi",
+  "cast": {
+    "bobi": {"c": "#ff7a59", "hat": "cap", "hc": "#ffd54a", "at": [-1.9, 0.8]}
+  },
+  "props": {
+    "kue": {"k": "cake", "at": [-1.9, 0.8], "s": 0.6, "hide": true}
+  },
+  "shots": [
+    {
+      "say": "Hari ini Bobi punya satu tugas sederhana: mengantar kue dengan selamat.",
+      "cam": "wide +cut",
+      "do": ["bobi pop", "bobi hold kue", "kue pop", "bobi wave @tugas"]
+    }
+  ]
+}
+```
+
+## Properti tingkat atas
+
+| Kunci | Nilai | Default / catatan |
+|---|---|---|
+| `title` | string | Wajib; dipakai untuk judul dan nama folder output. |
+| `env` | `day`, `sunset`, `night`, `candy`, `snow` | `day`. |
+| `mood` | `fun`, `calm`, `epic`, `spooky` | `fun`; memilih skor musik prosedural. |
+| `voice` | `ardi`, `gadis`, `eleven:<voice_id>`, atau nama suara `...Neural` | `ardi`. |
+| `voices` | object `{namaKarakter: voice}` | Opsional; voice khusus per karakter yang bicara. Gunakan `_` untuk override default. |
+| `narrator` | nama karakter dari `cast` | Opsional; karakter yang mulutnya bergerak saat narasi default. |
+| `rate` / `pitch` | `+4%`, `-5%`, `+0Hz` | Pengaturan TTS Edge; default `+4%` / `+0Hz`. |
+| `fps` | integer 12–60 | `30`; `--draft` memaksa 24. |
+| `cast` | object karakter | Wajib, sedikitnya satu. |
+| `props` | object properti | Opsional. |
+| `shots` | array shot | Wajib. Satu shot biasanya satu kalimat/aksi. |
+
+## Karakter dan properti
+
+Nama karakter/properti adalah ID huruf kecil yang diawali huruf dan hanya memakai `a-z`, `0-9`, `_`, `-` (maksimal 32 karakter).
+
+Karakter:
+
+```json
+"bobi": {"c":"#ff7a59", "hat":"cap", "hc":"#ffd54a", "at":[-1, 0.5], "s":1, "hide":true, "face":"happy"}
+```
+
+- `c`: warna karakter; `hc`: warna aksesori topi. Keduanya `#RRGGBB`.
+- `hat`: `none`, `cap`, `crown`, `tuft`, `antenna`, `bow`, `party`, `cat`, `bunny`.
+- `at`: posisi awal `[x,z]`. `x` positif ke kanan frame, `z` mendekat ke kamera.
+- `s`: skala positif; `hide:true` menyembunyikan karakter sampai aksi `show` atau `pop`.
+- `face`: ekspresi awal opsional.
+
+Properti:
+
+```json
+"bola": {"k":"ball", "at":[2.2, 1.8], "s":1, "c":"#ffd23f", "hide":true}
+```
+
+`k` mendukung `ball`, `crate`, `tree`, `rock`, `house`, `cake`, `balloon`, `star`, `coin`, `flower`, `mushroom`, `gift`, `heart`, `sign`, `cloud`. Untuk `at`, gunakan `[x,z]` atau `[x,y,z]`. Posisi lantai yang nyaman biasanya `x=-3..3`, `z=-1..2`.
+
+## Shot, dialog, aksi
+
+- `say`: teks narasi/dialog dalam bahasa yang didukung suara. Satu kalimat per shot memudahkan sinkronisasi. Durasi akhir mengikuti audio TTS aktual.
+- `who`: karakter yang bicara pada shot tersebut; override `narrator` untuk gerak mulut. Jika `who` diisi, TTS mencari `voices[who]`, lalu `voice`.
+- `cam`: kamera awal shot; kamera pertama otomatis cut.
+- `dur`: durasi minimum shot dalam detik. Untuk shot tanpa `say`, default dua detik.
+- `do`: array perintah aksi, biasanya satu atau dua aksi utama.
+
+Format aksi: `"<subjek> <aksi> [argumen] [@kata|@detik]"`. Aksi mengikuti waktu audio shot. `@kata` menempatkan aksi saat kata tersebut terdengar; `@1.2` menempatkan aksi 1,2 detik setelah awal shot. Awalan `=` pada argumen angka berarti durasi sampai kata itu, misalnya `kue arc -0.6 1.3 3.5 =BRUK 0 @menginjak`.
+
+Contoh:
+
+```json
+"do": [
+  "bobi go -0.6 1.3 2.6 @mulai",
+  "bola pop @bola",
+  "kue arc -0.6 1.3 3.5 =BRUK 0 @menginjak",
+  "sfx whoosh @terbang",
+  "fx confetti bobi @seru",
+  "cam close bobi +cut @BRUK"
+]
+```
+
+### Aksi karakter
+
+| Aksi | Contoh | Efek |
+|---|---|---|
+| Jalan/lari | `bobi go x z [detik]`, `bobi run x z [detik]` | Bergerak ke koordinat x,z. |
+| Lompat | `bobi jump [tinggi]`, `bobi hop [jumlah]`, `bobi flip`, `bobi spin` | Lompat, loncat berulang, salto, atau berputar. |
+| Gestur/reaksi | `wave`, `nod`, `shake`, `point x z`, `shock`, `laugh`, `sad`, `bonk`, `fall`, `up`, `dance [detik]` | Gerakan dan ekspresi kartun. |
+| Arah/ekspresi | `look mimi`, `look cam`, `look off`, `face happy` | Ekspresi: `neutral`, `happy`, `sad`, `angry`, `shock`, `sleepy`, `love`, `smug`, `evil`. |
+| Properti yang dipegang | `hold kue`, `drop` | Pegang/lepas properti. |
+| Visibilitas | `pop`, `hide`, `show`, `sparkle` | Muncul, hilang, tampil, atau berkilau. |
+
+### Aksi properti
+
+- Gerak: `bola to x y z [detik]`; lintasan: `kue arc x z tinggi detik [yAkhir]`.
+- Efek: `spin [rad/detik]`, `stop`, `bob`, `shake`, `grow skala`.
+- Visibilitas: `pop`, `hide`, `show`.
+
+### Efek/SFX
+
+- `fx confetti <target>`, `fx sparkle <target>`, `fx puff <target>`.
+- `sfx jump|land|pop|bonk|whoosh|shock|ding|confetti [volume]`.
+- Volume opsional biasanya 0.4–1.2.
+
+### Kamera
+
+Pilih satu mode: `wide`, `med <target>`, `close <target>`, `low <target>`, `two <karakterA> <karakterB>`, `over <A> <B>`, `follow <target>`, `top`.
+
+Modifier: `+cut` (hard cut), `+orbit`, `+push`, `+pull`, `+up`, `+down`, `+tilt`, `+fast`. Contoh: `med bobi +push`, `two bobi mimi`, `cam close bobi +cut @BRUK`.
+
+## Render dan keluaran
+
+```bash
+python3 scripts/validate_story.py story.json
+python3 scripts/make.py story.json [--draft] [--landscape] [--provider auto|edge|eleven|espeak|silent]
+```
+
+Default menghasilkan vertikal 1080×1920 @30 fps, H.264/AAC, subtitle tertanam, dan MP4 tanpa teks. `--renderer auto` memakai Blender HD jika Blender Desktop terpasang; jika tidak, memakai WebGL. `--renderer blender` memaksa Blender dan `--renderer webgl` memaksa fallback. Blender memakai Eevee Next/Eevee bila tersedia (64 sampel final, 20 draf), atau Cycles dengan denoising (48 final, 16 draf), dengan material dan pencahayaan 3D serta AgX. `--draft` memakai 540×960 @24 fps dan sampel draf. `--landscape` menghasilkan 1920×1080. `--crf 18` adalah kualitas bawaan; angka lebih kecil memberi kualitas lebih tinggi dan file lebih besar.
+
+Blender tidak berjalan di aplikasi Claude Android. Gunakan Android untuk membuat `story.json`, lalu render di komputer yang memasang Blender, Python, dan FFmpeg. `INSTALL_WEBGL=0 bash setup.sh` memasang dependensi Blender path tanpa Node/Playwright.
+
+Berkas berada di `out/<slug-judul>/`: MP4, versi tanpa teks, `captions.srt`, `naskah.txt`, `voice.wav`, `mix.wav`, `timeline.json`, `kontak.jpg`, dan cache TTS. Jangan memasukkan hasil render/cache ke paket skill atau Git kecuali diminta.

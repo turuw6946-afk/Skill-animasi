@@ -1,0 +1,576 @@
+#!/usr/bin/env python3
+"""Turn one story JSON into a complete MP4 animation and its deliverables.
+
+Example:
+  python scripts/make.py examples/bobi-kue.json
+  python scripts/make.py story.json --draft
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unicodedata
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+SKILL_ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+from validate_story import load_story, validate_story  # noqa: E402
+
+
+def parser_for_cli() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Buat animasi 3D kartun, narasi, musik, subtitle, dan MP4 dari satu story JSON."
+    )
+    parser.add_argument("story", help="jalur story.json")
+    parser.add_argument("--draft", action="store_true", help="draf 540x960 @24fps yang lebih cepat")
+    parser.add_argument("--landscape", action="store_true", help="render 1920x1080 alih-alih vertikal")
+    parser.add_argument("--out", default="out", help="folder keluaran (default: out)")
+    parser.add_argument("--no-clean", action="store_true", help="lewati MP4 alternatif tanpa subtitle")
+    parser.add_argument("--renderer", choices=("auto", "blender", "webgl"), default="auto", help="auto: Blender HD jika terpasang, selain itu WebGL")
+    parser.add_argument(
+        "--provider",
+        choices=("auto", "edge", "eleven", "espeak", "silent"),
+        default="auto",
+        help="provider suara (default: auto: edge -> espeak -> silent)",
+    )
+    parser.add_argument("--crf", type=int, default=18, help="kualitas H.264 0-51; nilai lebih kecil lebih tinggi")
+    parser.add_argument("--min", dest="minimum", type=float, default=20, help="batas bawah durasi untuk peringatan (detik)")
+    parser.add_argument("--max", dest="maximum", type=float, default=45, help="batas atas durasi untuk peringatan (detik)")
+    parser.add_argument("--strict-duration", action="store_true", help="hentikan render jika durasi di luar --min/--max")
+    parser.add_argument("--force-tts", action="store_true", help="buat ulang semua suara dan abaikan cache TTS")
+    parser.add_argument("--skip-doctor", action="store_true", help="lewati pemeriksaan awal Blender atau WebGL")
+    return parser
+
+
+def slugify(title: str) -> str:
+    ascii_title = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_title.lower()).strip("-")
+    return slug or "animasi-3d"
+
+
+def require_commands(commands: list[str]) -> None:
+    missing = [command for command in commands if not shutil.which(command)]
+    if missing:
+        names = ", ".join(missing)
+        raise RuntimeError(f"Perintah wajib belum tersedia: {names}. Lihat README.md untuk langkah instalasi.")
+
+
+def check_ffmpeg_features() -> None:
+    try:
+        encoder_result = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], check=True, text=True, capture_output=True)
+        filter_result = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], check=True, text=True, capture_output=True)
+        encoders = encoder_result.stdout + encoder_result.stderr
+        filters = filter_result.stdout + filter_result.stderr
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(f"Tidak dapat memeriksa fitur FFmpeg: {exc.stderr.strip()}") from exc
+    if "libx264" not in encoders:
+        raise RuntimeError("FFmpeg harus memiliki encoder libx264. Pasang build FFmpeg lengkap.")
+    if not re.search(r"\bass\b", filters):
+        raise RuntimeError("FFmpeg harus dibangun dengan filter subtitle ass/libass.")
+
+
+def run_checked(command: list[str], *, cwd: Path | None = None) -> None:
+    try:
+        subprocess.run(command, cwd=str(cwd) if cwd else None, check=True)
+    except FileNotFoundError as exc:
+        raise RuntimeError(f"Program tidak ditemukan: {command[0]}. Periksa dependensi pada README.md.") from exc
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(f"Perintah gagal (kode {exc.returncode}): {' '.join(command)}") from exc
+
+
+def normalize_word(value: str) -> str:
+    value = unicodedata.normalize("NFKD", value.casefold())
+    return re.sub(r"[^\w]", "", value, flags=re.UNICODE)
+
+
+def timestamp(seconds: float, separator: str = ",") -> str:
+    milliseconds = max(0, int(round(seconds * 1000)))
+    hours, milliseconds = divmod(milliseconds, 3_600_000)
+    minutes, milliseconds = divmod(milliseconds, 60_000)
+    whole_seconds, milliseconds = divmod(milliseconds, 1000)
+    return f"{hours:02}:{minutes:02}:{whole_seconds:02}{separator}{milliseconds:03}"
+
+
+def escape_ass_text(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\n", "\\N")
+
+
+def filter_path(value: str | Path) -> str:
+    """Escape a filename for an FFmpeg libavfilter option string."""
+    result = Path(value).resolve().as_posix()
+    for char in ("\\", "'", ":", ",", "[", "]"):
+        result = result.replace(char, "\\" + char)
+    return "'" + result + "'"
+
+
+def blender_binary() -> str | None:
+    configured = os.environ.get("BLENDER_PATH")
+    if configured and Path(configured).is_file():
+        return configured
+    return shutil.which("blender")
+
+
+def run_blender(command: list[str]) -> None:
+    try:
+        result = subprocess.run(command, text=True, capture_output=True)
+    except FileNotFoundError as exc:
+        raise RuntimeError("Blender tidak ditemukan. Pasang Blender Desktop atau set BLENDER_PATH.") from exc
+    if result.returncode:
+        log = (result.stdout + "\n" + result.stderr).strip().splitlines()
+        details = "\n".join(log[-24:])
+        raise RuntimeError(f"Blender gagal (kode {result.returncode}). Log terakhir:\n{details}")
+    # Blender emits one status line per frame; keep it out of the chat context.
+    print("Blender merender frame HD (log rinci disembunyikan agar hemat keluaran).")
+
+
+def blender_sfx(events: list[dict[str, Any]], duration: float) -> list[dict[str, Any]]:
+    """Create light, deterministic SFX cues without launching a second renderer."""
+    cues: list[dict[str, Any]] = []
+
+    def add(time: float, kind: str, volume: float = 1.0) -> None:
+        if kind in {"jump", "land", "pop", "bonk", "whoosh", "shock", "ding", "confetti"} and 0 <= time < duration:
+            cues.append({"t": round(time, 3), "k": kind, "v": max(0.0, min(2.0, volume))})
+
+    for event in events:
+        time = float(event.get("t", 0))
+        who = event.get("who")
+        verb = event.get("v")
+        args = event.get("a", [])
+        if who == "sfx" and args:
+            add(time, str(args[0]), float(args[1]) if len(args) > 1 else 1.0)
+        elif who == "fx" and args:
+            if args[0] == "confetti":
+                add(time, "confetti", 0.9)
+            elif args[0] == "sparkle":
+                add(time, "ding", 0.8)
+        elif who and verb == "jump":
+            height = float(args[0]) if args else 1.1
+            airtime = 2 * (2 * height / 24) ** 0.5
+            add(time + 0.14, "jump", 0.9)
+            add(time + 0.14 + airtime, "land", 0.8)
+        elif who and verb == "hop":
+            count = max(1, int(float(args[0])) if args else 3)
+            for index in range(count):
+                add(time + index * 0.5 + 0.06, "jump", 0.65)
+                add(time + index * 0.5 + 0.46, "land", 0.55)
+        elif who and verb in {"spin", "flip"}:
+            add(time, "whoosh", 0.75)
+        elif who and verb in {"bonk", "fall"}:
+            add(time, "bonk", 0.8)
+        elif who and verb == "shock":
+            add(time, "shock", 0.8)
+        elif who and verb == "pop":
+            add(time, "pop", 0.75)
+        elif who and verb == "sparkle":
+            add(time, "ding", 0.8)
+        elif who and verb == "arc":
+            add(time, "whoosh", 0.65)
+            arc_duration = float(args[3]) if len(args) > 3 else 1.0
+            add(time + arc_duration, "land", 0.65)
+    return sorted(cues, key=lambda cue: cue["t"])
+
+
+def mux_blender_frames(frames_dir: Path, audio_path: Path, ass_path: Path, output: Path, clean: Path | None, fps: int, crf: int) -> None:
+    sequence = frames_dir / "frame_%04d.jpg"
+    args = [
+        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+        "-framerate", str(fps), "-start_number", "1", "-i", str(sequence),
+        "-i", str(audio_path),
+    ]
+    video = ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", str(fps), "-movflags", "+faststart"]
+    sound = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-af", "loudnorm=I=-14:TP=-1.5:LRA=9"]
+    if clean:
+        font_dir = Path(os.environ.get("FONTS_DIR", "/usr/share/fonts"))
+        if os.name == "nt":
+            font_dir = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+        elif sys.platform == "darwin":
+            font_dir = Path("/System/Library/Fonts")
+        ass_filter = f"ass=filename={filter_path(ass_path)}"
+        if font_dir.exists():
+            ass_filter += f":fontsdir={filter_path(font_dir)}"
+        args.extend(["-filter_complex", f"[0:v]split=2[captioned_in][plain];[captioned_in]{ass_filter}[captioned]"])
+        for video_map, destination in (("[captioned]", output), ("[plain]", clean)):
+            args.extend(["-map", video_map, "-map", "1:a:0", *video, *sound, "-shortest", str(destination)])
+    else:
+        ass_filter = f"ass=filename={filter_path(ass_path)}"
+        args.extend(["-vf", ass_filter, "-map", "0:v:0", "-map", "1:a:0", *video, *sound, "-shortest", str(output)])
+    run_checked(args)
+
+
+def write_captions(output_dir: Path, title: str, story: dict[str, Any], timeline: list[dict[str, Any]], width: int, height: int) -> tuple[Path, Path, Path]:
+    words: list[tuple[float, float, str, int]] = []
+    for shot in timeline:
+        result = shot["tts"]
+        if not result:
+            continue
+        for word in result["words"]:
+            words.append(
+                (
+                    shot["t0"] + shot["lead"] + float(word["t0"]),
+                    shot["t0"] + shot["lead"] + float(word["t1"]),
+                    str(word["w"]),
+                    shot["i"],
+                )
+            )
+
+    chunks: list[list[tuple[float, float, str, int]]] = []
+    current: list[tuple[float, float, str, int]] = []
+    for word in words:
+        current.append(word)
+        visible = " ".join(item[2] for item in current)
+        if len(current) >= 4 or re.search(r"[.!?,;:]$", word[2]) or (len(visible) > 26 and len(current) >= 2):
+            chunks.append(current)
+            current = []
+    if current:
+        chunks.append(current)
+
+    srt_path = output_dir / "captions.srt"
+    with srt_path.open("w", encoding="utf-8") as target:
+        for number, chunk in enumerate(chunks, 1):
+            start = max(0.0, chunk[0][0])
+            end = max(start + 0.12, chunk[-1][1] + 0.15)
+            text = " ".join(item[2] for item in chunk)
+            target.write(f"{number}\n{timestamp(start)} --> {timestamp(end)}\n{text}\n\n")
+
+    script_path = output_dir / "naskah.txt"
+    with script_path.open("w", encoding="utf-8") as target:
+        target.write(f"{title.strip()}\n\n")
+        for shot in timeline:
+            say = shot["source"].get("say")
+            if say:
+                speaker = shot["speaker"]
+                label = f"{speaker}: " if shot["source"].get("who") else ""
+                target.write(f"[{timestamp(shot['t0'] + shot['lead'], '.')[:-4]}] {label}{say}\n")
+
+    font_size = int(height * (0.037 if height > width else 0.06))
+    margin_v = int(height * (0.27 if height > width else 0.1))
+    font_name = str(story.get("font", "Arial")).replace(",", "")
+    ass = (
+        "[Script Info]\nScriptType: v4.00+\n"
+        f"PlayResX: {width}\nPlayResY: {height}\n"
+        "[V4+ Styles]\n"
+        "Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\n"
+        f"Style: D,{font_name},{font_size},&H00FFFFFF,&H00FFFFFF,&H00301810,&H80000000,1,0,0,0,100,100,0,0,1,{max(4, font_size // 11)},{max(2, font_size // 25)},2,40,40,{margin_v},1\n"
+        "[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n"
+    )
+    for chunk in chunks:
+        for index, word in enumerate(chunk):
+            end = chunk[index + 1][0] if index + 1 < len(chunk) else word[1] + 0.25
+            displayed = [escape_ass_text(item[2]).upper() for item in chunk]
+            displayed[index] = r"{\c&H4DE1FF&\fscx112\fscy112}" + displayed[index] + r"{\r}"
+            text = " ".join(displayed)
+            ass += f"Dialogue: 0,{timestamp(word[0], '.')[:-1]},{timestamp(max(word[0] + 0.04, end), '.')[:-1]},D,,0,0,0,,{text}\n"
+    ass_path = output_dir / "captions.ass"
+    ass_path.write_text(ass, encoding="utf-8")
+    return srt_path, script_path, ass_path
+
+
+def probe_video(path: Path, expected_width: int, expected_height: int) -> dict[str, Any]:
+    command = [
+        "ffprobe", "-v", "error", "-show_entries",
+        "stream=codec_type,codec_name,width,height,r_frame_rate,duration:format=duration,size",
+        "-of", "json", str(path),
+    ]
+    try:
+        result = subprocess.run(command, check=True, text=True, capture_output=True)
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(f"ffprobe gagal memeriksa MP4: {exc.stderr.strip()}") from exc
+    payload = json.loads(result.stdout)
+    streams = payload.get("streams", [])
+    video = next((stream for stream in streams if stream.get("codec_type") == "video"), None)
+    audio = next((stream for stream in streams if stream.get("codec_type") == "audio"), None)
+    if not video or video.get("codec_name") != "h264":
+        raise RuntimeError("QC gagal: aliran video H.264 tidak ditemukan.")
+    if (video.get("width"), video.get("height")) != (expected_width, expected_height):
+        raise RuntimeError(f"QC gagal: dimensi video {video.get('width')}x{video.get('height')} tidak sesuai target.")
+    if not audio or audio.get("codec_name") != "aac":
+        raise RuntimeError("QC gagal: aliran audio AAC tidak ditemukan di MP4.")
+    return payload
+
+
+def main() -> int:
+    args = parser_for_cli().parse_args()
+    story_path = Path(args.story).expanduser().resolve()
+    try:
+        story = load_story(story_path)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(f"Gagal membaca story JSON: {exc}", file=sys.stderr)
+        return 2
+    errors = validate_story(story)
+    if errors:
+        print("Story belum valid:", file=sys.stderr)
+        for error in errors:
+            print(f"  - {error}", file=sys.stderr)
+        return 2
+    if args.crf < 0 or args.crf > 51:
+        print("Nilai --crf harus antara 0 dan 51.", file=sys.stderr)
+        return 2
+    if args.minimum < 0 or args.maximum <= args.minimum:
+        print("Rentang --min/--max tidak valid.", file=sys.stderr)
+        return 2
+
+    width, height = (1920, 1080) if args.landscape else (1080, 1920)
+    fps = 24 if args.draft else int(story.get("fps", 30))
+    if args.draft:
+        width //= 2
+        height //= 2
+    title = str(story.get("title", "Animasi 3D"))
+    slug = slugify(title)
+    output_dir = Path(args.out).expanduser().resolve() / slug
+    output_dir.mkdir(parents=True, exist_ok=True)
+    render_script = HERE / "render.mjs"
+    blender_script = HERE / "blender_render.py"
+    timeline_path = output_dir / "timeline.json"
+    sfx_path = output_dir / "sfx.json"
+    blender_path = blender_binary()
+    renderer = args.renderer if args.renderer != "auto" else ("blender" if blender_path else "webgl")
+    print(f"== {title} | {width}x{height} @{fps} fps | renderer: {renderer}")
+
+    try:
+        required = ["ffmpeg", "ffprobe"] + (["node"] if renderer == "webgl" else [])
+        require_commands(required)
+        if renderer == "blender" and not blender_path:
+            raise RuntimeError("Blender tidak ditemukan. Pasang Blender atau set BLENDER_PATH, atau gunakan --renderer webgl.")
+        check_ffmpeg_features()
+        import numpy as np  # noqa: F401
+        import audio
+        import tts
+
+        if not args.skip_doctor:
+            if renderer == "blender":
+                run_blender([blender_path, "--background", "--factory-startup", "--python", str(blender_script), "--", "--doctor"])
+            else:
+                print("Memeriksa Chromium/WebGL...")
+                run_checked(["node", str(render_script), "--doctor"])
+
+        default_voice = story.get("voice", "ardi")
+        voice_map = {"_": default_voice, **story.get("voices", {})}
+        narrator = story.get("narrator")
+        shots: list[dict[str, Any]] = story["shots"]
+        cursor = 0.3
+        timeline: list[dict[str, Any]] = []
+        for index, source in enumerate(shots):
+            speaker = source.get("who") or (narrator if source.get("say") else None)
+            voice = voice_map.get(speaker, voice_map["_"]) if speaker else voice_map["_"]
+            if source.get("say"):
+                result = tts.synth(
+                    source["say"], voice, str(output_dir / "tts"), fps,
+                    story.get("rate", "+4%"), story.get("pitch", "+0Hz"),
+                    None if args.provider == "auto" else args.provider,
+                    force=args.force_tts,
+                )
+            else:
+                result = None
+            lead = 0.12 if result else 0.0
+            voice_duration = float(result["dur"]) if result else 0.0
+            minimum_length = lead + voice_duration + (0.3 if result else 0.0)
+            default_length = 0.0 if result else 2.0
+            length = max(minimum_length, float(source.get("dur", default_length)))
+            if index == len(shots) - 1:
+                length += 1.2
+            timeline.append(
+                {
+                    "i": index,
+                    "t0": cursor,
+                    "len": length,
+                    "lead": lead,
+                    "tts": result,
+                    "speaker": speaker,
+                    "source": source,
+                }
+            )
+            cursor += length
+        total = cursor
+        providers = sorted({shot["tts"]["provider"] for shot in timeline if shot["tts"]})
+        provider_line = ", ".join(providers) if providers else "tanpa narasi"
+        print(f"Durasi perkiraan: {total:.1f} detik | provider suara: {provider_line}")
+        if "silent" in providers:
+            print("PERINGATAN: sebagian narasi tidak memiliki audio suara (provider silent).", file=sys.stderr)
+        if not (args.minimum <= total <= args.maximum):
+            message = f"Durasi {total:.1f}s di luar rentang {args.minimum:.0f}-{args.maximum:.0f}s."
+            if args.strict_duration:
+                raise RuntimeError(message + " Render dihentikan karena --strict-duration aktif.")
+            print("PERINGATAN: " + message)
+        if total <= 0:
+            raise RuntimeError("Durasi video harus lebih besar dari nol.")
+
+        def find_word(key: str, start_index: int) -> float | None:
+            wanted = normalize_word(key)
+            if not wanted:
+                return None
+            for candidate in timeline[start_index : start_index + 4]:
+                result = candidate["tts"]
+                if not result:
+                    continue
+                for word in result["words"]:
+                    if normalize_word(str(word["w"])).startswith(wanted):
+                        return max(candidate["t0"], candidate["t0"] + candidate["lead"] + float(word["t0"]) - 0.04)
+            return None
+
+        def anchor(token: str, line: dict[str, Any]) -> float | None:
+            if not token.startswith("@"):
+                return None
+            value = token[1:]
+            try:
+                return line["t0"] + float(value)
+            except ValueError:
+                return find_word(value, line["i"]) or (line["t0"] + line["lead"])
+
+        events: list[dict[str, Any]] = []
+        speech: list[dict[str, Any]] = []
+        for line in timeline:
+            source = line["source"]
+            camera = source.get("cam", "wide")
+            if camera or line["i"] == 0:
+                events.append(
+                    {
+                        "t": round(line["t0"], 3),
+                        "cam": camera.replace("+cut", "").strip(),
+                        "len": round(line["len"], 3),
+                        "cut": int(line["i"] == 0 or "+cut" in camera),
+                    }
+                )
+            for command in source.get("do", []):
+                tokens = command.split()
+                anchors = [token for token in tokens if token.startswith("@")]
+                tokens = [token for token in tokens if not token.startswith("@")]
+                if not tokens:
+                    continue
+                event_time = anchor(anchors[0], line) if anchors else line["t0"] + 0.05
+                if event_time is None:
+                    event_time = line["t0"] + line["lead"]
+                subject = tokens[0]
+                verb = tokens[1] if len(tokens) > 1 else "idle"
+                action_args = tokens[2:]
+                resolved_args: list[str] = []
+                for item in action_args:
+                    if item.startswith("="):
+                        end = find_word(item[1:], line["i"])
+                        resolved_args.append(str(round(max(0.2, (end if end is not None else event_time + 1.0) - event_time), 3)))
+                    else:
+                        resolved_args.append(item)
+                if subject == "cam":
+                    camera_action = " ".join(tokens[1:])
+                    events.append(
+                        {
+                            "t": round(event_time, 3),
+                            "cam": camera_action.replace("+cut", "").strip(),
+                            "len": round(max(0.2, line["t0"] + line["len"] - event_time), 3),
+                            "cut": int("+cut" in camera_action),
+                        }
+                    )
+                    continue
+                if subject in {"fx", "sfx"}:
+                    resolved_args = [verb, *resolved_args]
+                    verb = subject
+                events.append({"t": round(event_time, 3), "who": subject, "v": verb, "a": resolved_args})
+            result = line["tts"]
+            if result and line["speaker"]:
+                speech.append(
+                    {
+                        "t": round(line["t0"] + line["lead"], 3),
+                        "who": line["speaker"],
+                        "n": len(result["env"]),
+                        "env": result["env"],
+                    }
+                )
+        events.sort(key=lambda event: event["t"])
+        spec = {
+            "fps": fps,
+            "w": width,
+            "h": height,
+            "env": story.get("env", "day"),
+            "cast": story["cast"],
+            "props": story.get("props", {}),
+            "events": events,
+            "speech": speech,
+            "duration": round(total, 3),
+            "draft": bool(args.draft),
+        }
+        timeline_path.write_text(json.dumps(spec, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+        _, _, ass_path = write_captions(output_dir, title, story, timeline, width, height)
+
+        if renderer == "webgl":
+            run_checked(["node", str(render_script), str(timeline_path), "--events", str(sfx_path)])
+            sound_events = json.loads(sfx_path.read_text(encoding="utf-8"))
+        else:
+            sound_events = blender_sfx(events, total)
+            sfx_path.write_text(json.dumps(sound_events, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+        voice = np.zeros(int(total * audio.SR) + audio.SR, dtype=np.float32)
+        for line in timeline:
+            result = line["tts"]
+            if result:
+                samples = tts._load(result["wav"])
+                first = int((line["t0"] + line["lead"]) * audio.SR)
+                last = min(len(voice), first + len(samples))
+                if first < len(voice) and last > first:
+                    voice[first:last] += samples[: last - first]
+        tts.save_wav(output_dir / "voice.wav", voice[: int(total * audio.SR)])
+        audio.mix(voice, sound_events, total, story.get("mood", "fun"), str(output_dir / "mix.wav"))
+
+        main_video = output_dir / f"{slug}.mp4"
+        clean_video = output_dir / f"{slug}_tanpa_teks.mp4"
+        if renderer == "webgl":
+            command = [
+                "node", str(render_script), str(timeline_path),
+                "--audio", str(output_dir / "mix.wav"),
+                "--out", str(main_video), "--ass", str(ass_path),
+                "--crf", str(args.crf),
+            ]
+            if not args.no_clean:
+                command.extend(["--clean", str(clean_video)])
+            if args.draft:
+                command.extend(["--preset", "ultrafast"])
+            run_checked(command)
+        else:
+            with tempfile.TemporaryDirectory(prefix="blender-frames-", dir=str(output_dir)) as frame_path:
+                frames_dir = Path(frame_path)
+                frame_count = max(1, int(round(total * fps)))
+                blender_command = [
+                    blender_path, "--background", "--factory-startup", "--threads", str(max(1, min(16, os.cpu_count() or 4))),
+                    "--python", str(blender_script), "--", str(timeline_path), str(frames_dir),
+                ]
+                run_blender(blender_command)
+                first_frame = frames_dir / "frame_0001.jpg"
+                last_frame = frames_dir / f"frame_{frame_count:04d}.jpg"
+                if not first_frame.exists() or not last_frame.exists():
+                    raise RuntimeError("Blender tidak menghasilkan urutan frame lengkap. Periksa log Blender/ruang disk.")
+                mux_blender_frames(
+                    frames_dir, output_dir / "mix.wav", ass_path, main_video,
+                    None if args.no_clean else clean_video, fps, args.crf,
+                )
+
+        report = probe_video(main_video, width, height)
+        duration = float(report.get("format", {}).get("duration", total))
+        contact_source = clean_video if clean_video.exists() else main_video
+        sample_frames = sorted({max(0, min(int(total * fps) - 1, int(total * fps * part))) for part in (0.04, 0.2, 0.36, 0.52, 0.68, 0.9)})
+        selection = "+".join(f"eq(n\\,{frame})" for frame in sample_frames)
+        contact_path = output_dir / "kontak.jpg"
+        run_checked(
+            [
+                "ffmpeg", "-y", "-loglevel", "error", "-i", str(contact_source),
+                "-vf", f"select={selection},scale=360:-1,tile=6x1:padding=2:margin=2",
+                "-frames:v", "1", str(contact_path),
+            ]
+        )
+        print(f"\nSELESAI — {main_video}")
+        print(f"Durasi MP4: {duration:.1f}s | {width}x{height} @ {fps} fps | renderer: {renderer} | provider: {provider_line}")
+        print(f"Subtitle: {output_dir / 'captions.srt'} | Naskah: {output_dir / 'naskah.txt'} | QC: {contact_path}")
+        if not args.no_clean:
+            print(f"Versi tanpa teks: {clean_video}")
+        return 0
+    except (RuntimeError, subprocess.CalledProcessError, OSError, ValueError, KeyError, ImportError) as exc:
+        print(f"\nGAGAL: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

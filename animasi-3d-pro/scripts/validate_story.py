@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+"""Validate a story JSON file for the Animasi 3D Pro renderer.
+
+Usage: python3 scripts/validate_story.py story.json
+The validator intentionally uses only Python's standard library.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+ENVIRONMENTS = {"day", "sunset", "night", "candy", "snow"}
+MOODS = {"fun", "calm", "epic", "spooky"}
+HATS = {"none", "cap", "crown", "tuft", "antenna", "bow", "party", "cat", "bunny"}
+PROPS = {
+    "ball", "crate", "tree", "rock", "house", "cake", "balloon", "star",
+    "coin", "flower", "mushroom", "gift", "heart", "sign", "cloud",
+}
+CAMERAS = {"wide", "med", "close", "low", "two", "over", "follow", "top"}
+CAMERA_MODIFIERS = {"cut", "orbit", "push", "pull", "up", "down", "tilt", "fast"}
+CHAR_ACTIONS = {
+    "go", "run", "jump", "hop", "flip", "spin", "wave", "nod", "shake",
+    "point", "shock", "laugh", "sad", "bonk", "fall", "up", "dance", "look",
+    "face", "hold", "drop", "pop", "hide", "show", "sparkle", "say", "idle",
+}
+PROP_ACTIONS = {"to", "arc", "spin", "stop", "bob", "pop", "hide", "show", "shake", "grow"}
+FACES = {"neutral", "happy", "sad", "angry", "shock", "sleepy", "love", "smug", "evil"}
+SFX = {"jump", "land", "pop", "bonk", "whoosh", "shock", "ding", "confetti"}
+FX = {"confetti", "sparkle", "puff"}
+ID_RE = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
+HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def _number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _id(value: Any) -> bool:
+    return isinstance(value, str) and bool(ID_RE.fullmatch(value))
+
+
+def _color(value: Any) -> bool:
+    return isinstance(value, str) and bool(HEX_RE.fullmatch(value))
+
+
+def _camera(value: str, known: set[str], where: str, errors: list[str]) -> None:
+    parts = value.split()
+    if not parts:
+        errors.append(f"{where}: kamera tidak boleh kosong.")
+        return
+    mode = parts[0]
+    if mode not in CAMERAS:
+        errors.append(f"{where}: kamera '{mode}' tidak dikenal. Pilih: {', '.join(sorted(CAMERAS))}.")
+        return
+    args = [part for part in parts[1:] if not part.startswith("+")]
+    modifiers = [part[1:] for part in parts[1:] if part.startswith("+")]
+    for modifier in modifiers:
+        if modifier not in CAMERA_MODIFIERS:
+            errors.append(f"{where}: modifier kamera '+{modifier}' tidak dikenal.")
+    expected = {"wide": 0, "top": 0, "med": 1, "close": 1, "low": 1, "follow": 1, "two": 2, "over": 2}[mode]
+    if len(args) != expected:
+        errors.append(f"{where}: kamera '{mode}' memerlukan {expected} target; ditemukan {len(args)}.")
+    for target in args:
+        if target not in known:
+            errors.append(f"{where}: target kamera '{target}' tidak ada di cast/props.")
+
+
+def validate_story(data: Any) -> list[str]:
+    """Return a list of validation errors (empty means valid)."""
+    errors: list[str] = []
+    if not isinstance(data, dict):
+        return ["Akar story harus berupa objek JSON."]
+
+    title = data.get("title")
+    if not isinstance(title, str) or not title.strip():
+        errors.append("'title' wajib berupa teks yang tidak kosong.")
+
+    env = data.get("env", "day")
+    if not isinstance(env, str) or env not in ENVIRONMENTS:
+        errors.append(f"'env' harus salah satu dari: {', '.join(sorted(ENVIRONMENTS))}.")
+    mood = data.get("mood", "fun")
+    if not isinstance(mood, str) or mood not in MOODS:
+        errors.append(f"'mood' harus salah satu dari: {', '.join(sorted(MOODS))}.")
+
+    fps = data.get("fps", 30)
+    if not isinstance(fps, int) or isinstance(fps, bool) or not 12 <= fps <= 60:
+        errors.append("'fps' harus bilangan bulat antara 12 dan 60.")
+
+    cast = data.get("cast")
+    if not isinstance(cast, dict) or not cast:
+        errors.append("'cast' wajib berupa objek dengan minimal satu karakter.")
+        cast = {}
+    for name, character in cast.items():
+        if not _id(name):
+            errors.append(f"Nama karakter '{name}' harus berupa ID huruf kecil (a-z, 0-9, _ atau -), diawali huruf.")
+        if not isinstance(character, dict):
+            errors.append(f"cast.{name} harus berupa objek.")
+            continue
+        if "c" in character and not _color(character["c"]):
+            errors.append(f"cast.{name}.c harus warna hex seperti '#ff7a59'.")
+        if "hc" in character and not _color(character["hc"]):
+            errors.append(f"cast.{name}.hc harus warna hex seperti '#ffd54a'.")
+        if "hat" in character and (not isinstance(character["hat"], str) or character["hat"] not in HATS):
+            errors.append(f"cast.{name}.hat tidak dikenal. Pilih: {', '.join(sorted(HATS))}.")
+        if "face" in character and (not isinstance(character["face"], str) or character["face"] not in FACES):
+            errors.append(f"cast.{name}.face tidak dikenal. Pilih: {', '.join(sorted(FACES))}.")
+        at = character.get("at", [0, 0])
+        if not isinstance(at, list) or len(at) != 2 or not all(_number(v) for v in at):
+            errors.append(f"cast.{name}.at harus [x, z] berisi dua angka.")
+        if "s" in character and (not _number(character["s"]) or character["s"] <= 0):
+            errors.append(f"cast.{name}.s harus angka lebih besar dari 0.")
+
+    props = data.get("props", {})
+    if not isinstance(props, dict):
+        errors.append("'props' harus berupa objek JSON.")
+        props = {}
+    for name, prop in props.items():
+        if not _id(name):
+            errors.append(f"Nama properti '{name}' harus berupa ID huruf kecil (a-z, 0-9, _ atau -), diawali huruf.")
+        if not isinstance(prop, dict):
+            errors.append(f"props.{name} harus berupa objek.")
+            continue
+        kind = prop.get("k", "ball")
+        if not isinstance(kind, str) or kind not in PROPS:
+            errors.append(f"props.{name}.k='{kind}' tidak dikenal. Pilih: {', '.join(sorted(PROPS))}.")
+        at = prop.get("at", [0, 0])
+        if not isinstance(at, list) or len(at) not in (2, 3) or not all(_number(v) for v in at):
+            errors.append(f"props.{name}.at harus [x, z] atau [x, y, z] berisi angka.")
+        if "c" in prop and not _color(prop["c"]):
+            errors.append(f"props.{name}.c harus warna hex seperti '#ffd23f'.")
+        if "s" in prop and (not _number(prop["s"]) or prop["s"] <= 0):
+            errors.append(f"props.{name}.s harus angka lebih besar dari 0.")
+
+    narrator = data.get("narrator")
+    if narrator is not None and (not isinstance(narrator, str) or narrator not in cast):
+        errors.append("'narrator' harus memakai nama karakter yang ada di 'cast'.")
+
+    voices = data.get("voices", {})
+    if not isinstance(voices, dict):
+        errors.append("'voices' harus berupa objek seperti {\"bobi\": \"gadis\"}.")
+        voices = {}
+    valid_voice = lambda v: isinstance(v, str) and (v in {"ardi", "gadis"} or (v.startswith("eleven:") and bool(v.split(":", 1)[1].strip())) or (v.endswith("Neural") and bool(v.strip())))
+    if "voice" in data and not valid_voice(data["voice"]):
+        errors.append("'voice' harus 'ardi', 'gadis', 'eleven:<voice_id>', atau nama suara Neural.")
+    for speaker, voice in voices.items():
+        if speaker != "_" and speaker not in cast:
+            errors.append(f"'voices.{speaker}' merujuk karakter yang tidak ada di cast.")
+        if not valid_voice(voice):
+            errors.append(f"'voices.{speaker}' harus nama voice yang didukung.")
+
+    rate = data.get("rate", "+4%")
+    if not isinstance(rate, str) or not re.fullmatch(r"[+-]\d{1,3}%", rate):
+        errors.append("'rate' harus format seperti '+4%' atau '-5%'.")
+    pitch = data.get("pitch", "+0Hz")
+    if not isinstance(pitch, str) or not re.fullmatch(r"[+-]\d{1,4}Hz", pitch):
+        errors.append("'pitch' harus format seperti '+0Hz' atau '-5Hz'.")
+
+    known = set(cast) | set(props)
+    shots = data.get("shots")
+    if not isinstance(shots, list) or not shots:
+        errors.append("'shots' wajib berupa daftar dengan minimal satu shot.")
+        return errors
+    if len(shots) > 120:
+        errors.append("Jumlah shot maksimal 120 agar proses render tetap terkelola.")
+
+    has_speech = False
+    for index, shot in enumerate(shots, 1):
+        where = f"shots[{index - 1}]"
+        if not isinstance(shot, dict):
+            errors.append(f"{where} harus berupa objek.")
+            continue
+        say = shot.get("say")
+        if say is not None:
+            if not isinstance(say, str) or not say.strip():
+                errors.append(f"{where}.say harus teks yang tidak kosong jika diisi.")
+            else:
+                has_speech = True
+        speaker = shot.get("who")
+        if speaker is not None and (not isinstance(speaker, str) or speaker not in cast):
+            errors.append(f"{where}.who='{speaker}' tidak ada di cast.")
+        if "cam" in shot:
+            if not isinstance(shot["cam"], str):
+                errors.append(f"{where}.cam harus berupa teks kamera.")
+            else:
+                _camera(shot["cam"].replace("+cut", "+cut"), known, f"{where}.cam", errors)
+        if "dur" in shot and (not _number(shot["dur"]) or shot["dur"] < 0):
+            errors.append(f"{where}.dur harus angka nol atau lebih.")
+
+        actions = shot.get("do", [])
+        if not isinstance(actions, list):
+            errors.append(f"{where}.do harus berupa daftar teks aksi.")
+            continue
+        for action_index, action in enumerate(actions, 1):
+            action_where = f"{where}.do[{action_index - 1}]"
+            if not isinstance(action, str) or not action.strip():
+                errors.append(f"{action_where} harus teks aksi yang tidak kosong.")
+                continue
+            parts = action.split()
+            parts = [part for part in parts if not part.startswith("@")]
+            if len(parts) < 2:
+                errors.append(f"{action_where} tidak lengkap. Contoh: 'bobi jump' atau 'fx confetti bobi'.")
+                continue
+            subject, verb, *args = parts
+            if subject == "cam":
+                _camera(" ".join([verb, *args]), known, action_where, errors)
+            elif subject == "sfx":
+                if verb not in SFX:
+                    errors.append(f"{action_where}: SFX '{verb}' tidak dikenal.")
+                if len(args) > 1 or (args and not _is_numeric_token(args[0])):
+                    errors.append(f"{action_where}: volume SFX opsional harus satu angka.")
+            elif subject == "fx":
+                if verb not in FX:
+                    errors.append(f"{action_where}: efek '{verb}' tidak dikenal.")
+                if not args:
+                    errors.append(f"{action_where}: efek '{verb}' memerlukan target karakter/properti.")
+                elif len(args) == 1 and args[0] not in known:
+                    errors.append(f"{action_where}: target efek '{args[0]}' tidak ada di cast/props.")
+                elif len(args) == 2 and not all(_is_numeric_token(token) for token in args):
+                    errors.append(f"{action_where}: posisi efek harus target, atau dua koordinat angka (x z).")
+                elif len(args) > 2:
+                    errors.append(f"{action_where}: target efek cukup satu nama atau dua angka koordinat.")
+            elif subject in cast:
+                if verb not in CHAR_ACTIONS:
+                    errors.append(f"{action_where}: aksi karakter '{verb}' tidak dikenal.")
+                    continue
+                if verb == "face" and (len(args) != 1 or args[0] not in FACES):
+                    errors.append(f"{action_where}: face memerlukan satu ekspresi: {', '.join(sorted(FACES))}.")
+                if verb == "hold" and (len(args) != 1 or args[0] not in props):
+                    errors.append(f"{action_where}: hold memerlukan satu properti yang terdaftar.")
+                if verb in {"go", "run"}:
+                    if len(args) not in (2, 3) or not all(_is_numeric_token(token) for token in args[:2]) or (len(args) == 3 and not _is_number_or_until(args[2])):
+                        errors.append(f"{action_where}: {verb} memerlukan x z dan durasi opsional dalam angka/detik.")
+                if verb == "jump" and (len(args) > 1 or (args and (not _is_numeric_token(args[0]) or float(args[0]) <= 0))):
+                    errors.append(f"{action_where}: jump menerima tinggi positif opsional.")
+                if verb == "hop" and (len(args) > 1 or (args and (not _is_numeric_token(args[0]) or not float(args[0]).is_integer() or float(args[0]) <= 0))):
+                    errors.append(f"{action_where}: hop menerima jumlah loncatan bulat positif opsional.")
+                if verb == "dance" and (len(args) > 1 or (args and (not _is_number_or_until(args[0]) or (not args[0].startswith("=") and float(args[0]) <= 0)))):
+                    errors.append(f"{action_where}: dance menerima durasi positif opsional.")
+                if verb in {"look", "point"}:
+                    if verb == "look" and len(args) == 1 and args[0] in {"off", "cam"}:
+                        pass
+                    elif len(args) == 1 and args[0] in known:
+                        pass
+                    elif len(args) == 2 and all(_is_numeric_token(token) for token in args):
+                        pass
+                    else:
+                        errors.append(f"{action_where}: {verb} memerlukan target yang ada atau koordinat x z.")
+                no_argument_actions = {"wave", "nod", "shake", "shock", "laugh", "sad", "bonk", "fall", "up", "spin", "flip", "drop", "pop", "hide", "show", "sparkle", "say", "idle"}
+                if verb in no_argument_actions and args:
+                    errors.append(f"{action_where}: aksi {verb} tidak menerima argumen.")
+            elif subject in props:
+                if verb not in PROP_ACTIONS:
+                    errors.append(f"{action_where}: aksi properti '{verb}' tidak dikenal.")
+                    continue
+                if verb == "to" and (len(args) not in (3, 4) or not all(_is_numeric_token(token) for token in args[:3]) or (len(args) == 4 and (not _is_numeric_token(args[3]) or float(args[3]) <= 0))):
+                    errors.append(f"{action_where}: to memerlukan x y z dan durasi positif opsional.")
+                if verb == "arc" and (len(args) not in (3, 4, 5) or not all(_is_numeric_token(token) for token in args[:3]) or (len(args) >= 4 and not _is_number_or_until(args[3])) or (len(args) == 5 and not _is_numeric_token(args[4]))):
+                    errors.append(f"{action_where}: arc memerlukan x z tinggi, durasi opsional, dan y-akhir opsional.")
+                if verb == "spin" and (len(args) > 1 or (args and not _is_numeric_token(args[0]))):
+                    errors.append(f"{action_where}: spin menerima kecepatan angka opsional.")
+                if verb == "grow" and (len(args) != 1 or not _is_numeric_token(args[0]) or float(args[0]) <= 0):
+                    errors.append(f"{action_where}: grow memerlukan satu skala positif.")
+                if verb in {"stop", "bob", "pop", "hide", "show", "shake"} and args:
+                    errors.append(f"{action_where}: aksi properti {verb} tidak menerima argumen.")
+            else:
+                errors.append(f"{action_where}: subjek '{subject}' tidak dikenal; gunakan nama karakter/properti, 'cam', 'fx', atau 'sfx'.")
+
+    if not has_speech:
+        errors.append("Tambahkan setidaknya satu 'say' agar video memiliki narasi dan subtitle.")
+    return errors
+
+
+def _is_numeric_token(value: str) -> bool:
+    try:
+        return math.isfinite(float(value))
+    except (TypeError, ValueError):
+        return False
+
+
+def _is_number_or_until(value: str) -> bool:
+    return _is_numeric_token(value) or (value.startswith("=") and bool(value[1:]))
+
+
+def load_story(path: str | Path) -> Any:
+    with Path(path).open("r", encoding="utf-8") as source:
+        return json.load(source, parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f"Nilai JSON tidak valid: {value}")))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Validasi berkas story.json untuk Animasi 3D Pro.")
+    parser.add_argument("story", help="jalur ke story.json")
+    args = parser.parse_args()
+    try:
+        story = load_story(args.story)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(f"Gagal membaca story JSON: {exc}", file=sys.stderr)
+        return 2
+    errors = validate_story(story)
+    if errors:
+        print("Story belum valid:", file=sys.stderr)
+        for error in errors:
+            print(f"  - {error}", file=sys.stderr)
+        return 1
+    print(f"Story valid: {story.get('title', 'Tanpa judul')} ({len(story['shots'])} shot).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

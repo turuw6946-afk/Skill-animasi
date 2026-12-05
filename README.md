@@ -1,2 +1,21 @@
-# Skill-animasi
-Silahkan di ambil free
+# Animasi 3D Pro — Claude Skill
+
+Paket Claude untuk membuat cerita animasi 3D orisinal dan merender MP4 HD dengan Blender. Folder sumber, renderer Blender/WebGL, contoh, validator, dan setup ada di `animasi-3d-pro/`.
+
+## Unduh
+
+- **ZIP Claude Skill:** [`animasi-3d-pro.zip`](animasi-3d-pro.zip)
+- **Arsip kompatibel:** [`animasi-3d-pro.skill`](animasi-3d-pro.skill)
+- **Prompt ringkas Android:** [`PROMPT-ANDROID.md`](animasi-3d-pro/PROMPT-ANDROID.md)
+
+## Catatan Android Free
+
+Claude Free di Android tidak bisa menjalankan Blender atau FFmpeg di ponsel. Gunakan Claude untuk membuat satu `story.json` yang hemat token, lalu pindahkan ZIP dan JSON ke komputer untuk render MP4 dengan Blender. Baca `animasi-3d-pro/README.md` untuk setup. Jika Claude Code atau sesi lain punya akses shell pada komputer, skill dapat menjalankan render langsung di sana.
+
+## Bangun ulang ZIP
+
+```bash
+python3 build_skill.py
+```
+
+Paket tidak memuat Blender, FFmpeg, file MP4 hasil render, atau cache; perangkat render dipasang terpisah.

@@ -1,0 +1,10 @@
+# Local runtimes and render artefacts
+**/.venv/
+**/venv/
+**/node_modules/
+**/out/
+**/__pycache__/
+**/*.py[cod]
+**/tts_test/
+**/*.espeak.wav
+.DS_Store
