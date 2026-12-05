@@ -2,6 +2,7 @@ import math
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -41,6 +42,22 @@ class AudioAndTtsTests(unittest.TestCase):
         for previous, current in zip(words, words[1:]):
             self.assertLessEqual(previous["t0"], current["t0"])
             self.assertLessEqual(previous["t1"], current["t1"])
+
+    def test_espeak_controls_preserve_per_character_rate_and_pitch(self):
+        self.assertEqual(tts._espeak_controls("+4%", "+0Hz", "ardi"), (161, 50))
+        self.assertEqual(tts._espeak_controls("+4%", "+0Hz", "gadis"), (161, 55))
+        self.assertEqual(tts._espeak_controls("-10%", "-20Hz", "ardi"), (140, 40))
+        self.assertEqual(tts._espeak_controls("+999%", "+1000Hz", "gadis"), (450, 99))
+
+    def test_auto_provider_order_only_tries_eleven_with_voice_id_and_key(self):
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertEqual(tts._provider_order("auto", "eleven:voice-a"), ["edge", "espeak", "silent"])
+        with patch.dict("os.environ", {"ELEVEN_API_KEY": "test"}, clear=True):
+            self.assertEqual(
+                tts._provider_order("auto", "eleven:voice-a"),
+                ["eleven", "edge", "espeak", "silent"],
+            )
+            self.assertEqual(tts._provider_order("edge", "eleven:voice-a"), ["edge"])
 
 
 if __name__ == "__main__":

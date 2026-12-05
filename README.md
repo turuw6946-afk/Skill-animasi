@@ -10,7 +10,7 @@ Paket Claude untuk membuat cerita animasi 3D orisinal dan merender MP4 HD dengan
 
 ## Catatan Android Free
 
-Claude Free di Android tidak bisa menjalankan Blender atau FFmpeg di ponsel. Gunakan Claude untuk membuat satu `story.json` yang hemat token, lalu pindahkan ZIP dan JSON ke komputer untuk render MP4 dengan Blender. Baca `animasi-3d-pro/README.md` untuk setup. Jika Claude Code atau sesi lain punya akses shell pada komputer, skill dapat menjalankan render langsung di sana.
+Claude Free di Android tidak bisa menjalankan Blender, FFmpeg, atau TTS di ponsel. Gunakan Claude untuk membuat satu `story.json` yang hemat token, lalu pindahkan ZIP dan JSON ke komputer untuk render MP4 dengan suara. Baca `animasi-3d-pro/README.md` untuk setup. Jika Claude Code atau sesi lain punya akses shell pada komputer, skill dapat menjalankan render langsung di sana.
 
 ## Bangun ulang ZIP
 
