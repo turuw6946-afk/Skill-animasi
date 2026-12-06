@@ -52,6 +52,21 @@ class ValidateStoryTests(unittest.TestCase):
         errors = validate_story(story)
         self.assertTrue(any("go memerlukan x z" in error for error in errors))
 
+    def test_voxel_hair_styles_are_validated(self):
+        story = copy.deepcopy(self.example)
+        story["cast"]["bobi"]["hair"] = "unknown-cut"
+        errors = validate_story(story)
+        self.assertTrue(any("cast.bobi.hair tidak dikenal" in error for error in errors))
+
+    def test_estimated_duration_cannot_exceed_two_minutes(self):
+        story = copy.deepcopy(self.example)
+        story["shots"] = [
+            {"say": "Durasi panjang.", "dur": 61},
+            {"say": "Durasi panjang.", "dur": 61},
+        ]
+        errors = validate_story(story)
+        self.assertTrue(any("maksimum 120 detik" in error for error in errors))
+
     def test_non_object_root_is_rejected(self):
         self.assertTrue(validate_story(["not a story"]))
 
