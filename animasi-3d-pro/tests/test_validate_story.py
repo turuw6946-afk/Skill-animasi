@@ -58,14 +58,19 @@ class ValidateStoryTests(unittest.TestCase):
         errors = validate_story(story)
         self.assertTrue(any("cast.bobi.hair tidak dikenal" in error for error in errors))
 
-    def test_estimated_duration_cannot_exceed_two_minutes(self):
+    def test_estimated_duration_cannot_exceed_one_hour(self):
         story = copy.deepcopy(self.example)
         story["shots"] = [
-            {"say": "Durasi panjang.", "dur": 61},
-            {"say": "Durasi panjang.", "dur": 61},
+            {"say": "Durasi panjang.", "dur": 1800},
+            {"say": "Durasi panjang.", "dur": 1800},
         ]
         errors = validate_story(story)
-        self.assertTrue(any("maksimum 120 detik" in error for error in errors))
+        self.assertTrue(any("maksimum 3600 detik" in error for error in errors))
+
+    def test_exactly_one_hour_is_allowed(self):
+        story = copy.deepcopy(self.example)
+        story["shots"] = [{"say": "Durasi satu jam.", "dur": 3598.5}]
+        self.assertFalse(any("melebihi batas maksimum" in error for error in validate_story(story)))
 
     def test_non_object_root_is_rejected(self):
         self.assertTrue(validate_story(["not a story"]))

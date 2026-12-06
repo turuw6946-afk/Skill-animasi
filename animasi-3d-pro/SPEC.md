@@ -41,7 +41,7 @@
 | `narrator` | nama karakter dari `cast` | Opsional; karakter default yang bicara dan mulutnya bergerak. |
 | `rate` / `pitch` | `+4%`, `-5%`, `+0Hz` | Pengaturan TTS Edge; default `+4%` / `+0Hz`. |
 | `fps` | integer 12–60 | `30`; `--draft` memaksa 24. |
-| Durasi | maksimal 120 detik | Validator memperkirakan durasi; renderer menolak total hasil TTS di atas 2 menit. |
+| Durasi | maksimal 3600 detik (1 jam) | Validator memperkirakan durasi; renderer menolak total hasil TTS di atas 1 jam. Render panjang butuh RAM dan ruang disk lebih besar. |
 | `cast` | object karakter | Wajib, sedikitnya satu. |
 | `props` | object properti | Opsional. |
 | `shots` | array shot | Wajib. Satu shot biasanya satu kalimat/aksi. |
