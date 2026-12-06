@@ -2,6 +2,7 @@
 """Musik latar orisinal + SFX prosedural (bebas lisensi) + ducking di bawah suara -> mix.wav (mono 44.1k).
 Dipakai make.py:  mix(voice, sfx_events, duration, mood, out_wav)"""
 import numpy as np, wave
+import os
 SR = 44100
 rng = np.random.default_rng(7)
 def tt(d): return np.arange(int(d * SR)) / SR
@@ -100,7 +101,17 @@ def music(dur, mood='fun'):
     return buf[:int(dur * SR)]
 
 def mix(voice, sfx, dur, mood, out, music_db=-17, sfx_db=-8):
-    n = int(dur * SR); v = np.zeros(n); v[:min(n, len(voice))] = voice[:n]
+    """Render a repeatable mono mix; reject invalid durations before allocating buffers."""
+    if not np.isfinite(dur) or dur <= 0:
+        raise ValueError("dur harus berupa angka positif dan terbatas")
+    # SFX use noise for texture. Reset their generator per render so identical
+    # story inputs produce byte-identical audio regardless of prior calls.
+    global rng
+    rng = np.random.default_rng(7)
+    n = int(dur * SR)
+    if n < 1:
+        raise ValueError("dur terlalu pendek untuk menghasilkan sampel audio")
+    v = np.zeros(n); v[:min(n, len(voice))] = voice[:n]
     mu = music(dur, mood); mu = mu / (np.max(np.abs(mu)) or 1)
     e = lp(np.abs(v), int(.06 * SR)); e = e / (np.percentile(e[e > 1e-4], 90) if np.any(e > 1e-4) else 1); duck = 1 - .62 * lp(np.clip(e * 2.5, 0, 1), int(.25 * SR))
     m = mu * duck * 10 ** (music_db / 20) * 3
@@ -111,5 +122,5 @@ def mix(voice, sfx, dur, mood, out, music_db=-17, sfx_db=-8):
     s = s[:n] * 10 ** (sfx_db / 20) * 1.2
     vv = v / (np.max(np.abs(v)) or 1) * .8 if np.any(v) else v
     y = vv + m + s; y = np.tanh(y * 1.1) / np.tanh(1.1)
-    with wave.open(out, 'wb') as w:
+    with wave.open(os.fspath(out), 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(y, -1, 1) * 32767).astype(np.int16).tobytes())

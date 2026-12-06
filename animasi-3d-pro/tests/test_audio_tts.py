@@ -1,5 +1,6 @@
 import math
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -18,6 +19,24 @@ class AudioAndTtsTests(unittest.TestCase):
         result = audio.lp(samples, 200)
         self.assertEqual(result.shape, samples.shape)
         self.assertTrue(np.isfinite(result).all())
+
+    def test_mix_is_byte_deterministic_for_identical_inputs(self):
+        voice = np.zeros(audio.SR // 5, dtype=np.float32)
+        cues = [{"t": 0.05, "k": "land"}, {"t": 0.1, "k": "confetti"}]
+        with tempfile.TemporaryDirectory() as directory:
+            first = Path(directory) / "first.wav"
+            second = Path(directory) / "second.wav"
+            audio.mix(voice, cues, 0.5, "fun", first)
+            # Advance the module RNG between renders; mix() must isolate runs.
+            audio.s_land()
+            audio.mix(voice, cues, 0.5, "fun", second)
+            self.assertEqual(first.read_bytes(), second.read_bytes())
+
+    def test_mix_rejects_nonpositive_or_nonfinite_duration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for duration in (0, -1, float("inf"), float("nan")):
+                with self.subTest(duration=duration), self.assertRaises(ValueError):
+                    audio.mix(np.zeros(1), [], duration, "fun", Path(directory) / "bad.wav")
 
     def test_lowpass_reduces_a_step_edge(self):
         samples = np.r_[np.zeros(100, dtype=np.float32), np.ones(100, dtype=np.float32)]
