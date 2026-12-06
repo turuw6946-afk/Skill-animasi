@@ -17,6 +17,7 @@ from typing import Any
 ENVIRONMENTS = {"day", "sunset", "night", "candy", "snow"}
 MOODS = {"fun", "calm", "epic", "spooky"}
 HATS = {"none", "cap", "crown", "tuft", "antenna", "bow", "party", "cat", "bunny"}
+HAIR_STYLES = {"swoop", "spiky", "side", "crop"}
 PROPS = {
     "ball", "crate", "tree", "rock", "house", "cake", "balloon", "star",
     "coin", "flower", "mushroom", "gift", "heart", "sign", "cloud",
@@ -114,6 +115,10 @@ def validate_story(data: Any) -> list[str]:
             errors.append(f"cast.{name}.hat tidak dikenal. Pilih: {', '.join(sorted(HATS))}.")
         if "face" in character and (not isinstance(character["face"], str) or character["face"] not in FACES):
             errors.append(f"cast.{name}.face tidak dikenal. Pilih: {', '.join(sorted(FACES))}.")
+        if "hair" in character and (not isinstance(character["hair"], str) or character["hair"] not in HAIR_STYLES):
+            errors.append(f"cast.{name}.hair tidak dikenal. Pilih: {', '.join(sorted(HAIR_STYLES))}.")
+        if "hair_c" in character and not _color(character["hair_c"]):
+            errors.append(f"cast.{name}.hair_c harus warna hex seperti '#38231c'.")
         at = character.get("at", [0, 0])
         if not isinstance(at, list) or len(at) != 2 or not all(_number(v) for v in at):
             errors.append(f"cast.{name}.at harus [x, z] berisi dua angka.")
@@ -174,6 +179,7 @@ def validate_story(data: Any) -> list[str]:
         errors.append("Jumlah shot maksimal 120 agar proses render tetap terkelola.")
 
     has_speech = False
+    estimated_duration = 1.5  # opening lead + closing hold
     for index, shot in enumerate(shots, 1):
         where = f"shots[{index - 1}]"
         if not isinstance(shot, dict):
@@ -195,6 +201,10 @@ def validate_story(data: Any) -> list[str]:
                 _camera(shot["cam"].replace("+cut", "+cut"), known, f"{where}.cam", errors)
         if "dur" in shot and (not _number(shot["dur"]) or shot["dur"] < 0):
             errors.append(f"{where}.dur harus angka nol atau lebih.")
+        specified = shot.get("dur", 2.0 if not say else 0.0)
+        speech_estimate = (len(say.strip()) / 12.5 + 0.42) if isinstance(say, str) and say.strip() else 0.0
+        if _number(specified) and specified >= 0:
+            estimated_duration += max(float(specified), speech_estimate)
 
         actions = shot.get("do", [])
         if not isinstance(actions, list):
@@ -277,6 +287,8 @@ def validate_story(data: Any) -> list[str]:
 
     if not has_speech:
         errors.append("Tambahkan setidaknya satu 'say' agar video memiliki narasi dan subtitle.")
+    if estimated_duration > 120:
+        errors.append(f"Durasi perkiraan {estimated_duration:.1f} detik melebihi batas maksimum 120 detik (2 menit).")
     return errors
 
 

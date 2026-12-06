@@ -41,6 +41,7 @@
 | `narrator` | nama karakter dari `cast` | Opsional; karakter default yang bicara dan mulutnya bergerak. |
 | `rate` / `pitch` | `+4%`, `-5%`, `+0Hz` | Pengaturan TTS Edge; default `+4%` / `+0Hz`. |
 | `fps` | integer 12–60 | `30`; `--draft` memaksa 24. |
+| Durasi | maksimal 120 detik | Validator memperkirakan durasi; renderer menolak total hasil TTS di atas 2 menit. |
 | `cast` | object karakter | Wajib, sedikitnya satu. |
 | `props` | object properti | Opsional. |
 | `shots` | array shot | Wajib. Satu shot biasanya satu kalimat/aksi. |
@@ -63,7 +64,7 @@ Karakter:
 "bobi": {"c":"#ff7a59", "hat":"cap", "hc":"#ffd54a", "at":[-1, 0.5], "s":1, "hide":true, "face":"happy"}
 ```
 
-- `c`: warna karakter; `hc`: warna aksesori topi. Keduanya `#RRGGBB`.
+- `c`: warna karakter; `hc`: warna aksesori; `hair`: `swoop`, `spiky`, `side`, atau `crop`; `hair_c`: warna rambut `#RRGGBB`. Bentuk kepala, badan, lengan, dan kaki memakai siluet kotak voxel dengan tepi membulat, wajah/mata diperbarui, dan rambut bisa diatur berbeda dari topi.
 - `hat`: `none`, `cap`, `crown`, `tuft`, `antenna`, `bow`, `party`, `cat`, `bunny`.
 - `at`: posisi awal `[x,z]`. `x` positif ke kanan frame, `z` mendekat ke kamera.
 - `s`: skala positif; `hide:true` menyembunyikan karakter sampai aksi `show` atau `pop`.

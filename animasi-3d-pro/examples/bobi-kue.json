@@ -8,7 +8,9 @@
  "cast": {
   "bobi": {
    "c": "#ff7a59",
-   "hat": "cap",
+   "hat": "none",
+   "hair": "swoop",
+   "hair_c": "#38231c",
    "hc": "#ffd54a",
    "at": [
     -1.9,
@@ -19,6 +21,8 @@
   "mimi": {
    "c": "#59b8ff",
    "hat": "bow",
+   "hair": "side",
+   "hair_c": "#4a2b24",
    "hc": "#ff7fb0",
    "at": [
     1.8,

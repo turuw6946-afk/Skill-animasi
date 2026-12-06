@@ -86,10 +86,14 @@ class BlenderLogicTests(unittest.TestCase):
         events = [{"t": 1.0, "who": "bobi", "v": "go", "a": ["2", "0", "2"]}]
         char_tracks, _ = renderer.build_tracks({"events": events}, characters, props)
         track = char_tracks["bobi"]
+        start = renderer.sample_tracks(characters["bobi"]["initial"], track, 1.01)
         midpoint = renderer.sample_tracks(characters["bobi"]["initial"], track, 2.0)
         endpoint = renderer.sample_tracks(characters["bobi"]["initial"], track, 3.0)
+        self.assertLess(start[0], 0.001)  # gentle takeoff: near-zero initial velocity
         self.assertEqual(midpoint, [1.0, 0.0, 0.0])
         self.assertEqual(endpoint, [2.0, 0.0, 0.0])
+        self.assertAlmostEqual(renderer.smooth(0), 0.0)
+        self.assertAlmostEqual(renderer.smooth(1), 1.0)
 
 
 if __name__ == "__main__":

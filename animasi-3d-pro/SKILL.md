@@ -11,7 +11,7 @@ Tujuan: dari permintaan pengguna menjadi MP4 kartun 3D HD. Pakai engine dan cont
 
 - Jangan tampilkan chain-of-thought, rencana panjang, atau penjelasan ulang prompt.
 - Ambil keputusan kreatif yang wajar; tanyakan hanya jika detail benar-benar menghalangi hasil.
-- Jika durasi/style tidak ditentukan, pakai vertikal 9:16, 20–30 detik, 5–8 shot, 40–70 kata narasi. Ikuti angka dari pengguna jika ada.
+- Jika durasi/style tidak ditentukan, pakai vertikal 9:16, 20–30 detik, 5–8 shot, 40–70 kata narasi. Durasi render maksimum 120 detik (2 menit); kurangi teks/shot bila estimasi melewati batas.
 - Buat satu `story.json`, validasi satu kali, render satu kali. Jangan minta banyak opsi, jangan lakukan riset web/agen tambahan, dan jangan membuka `SPEC.md` kecuali butuh kosakata aksi.
 - Jawaban akhir cukup tautan MP4, durasi/rasio, provider suara, dan maksimal satu catatan kendala.
 
@@ -27,7 +27,7 @@ Tujuan: dari permintaan pengguna menjadi MP4 kartun 3D HD. Pakai engine dan cont
    `auto` memakai Blender HD jika terpasang; jika tidak, memakai engine WebGL. Untuk memaksa Blender gunakan `--renderer blender`. Resolusi final 1080×1920 @30 fps; `--draft` hanya untuk cek cepat.
 4. Pastikan MP4 benar-benar ada sebelum menyebutnya selesai. Periksa `out/<slug>/kontak.jpg`, durasi, audio, subtitle, dan laporkan provider suara. Jangan mengklaim sudah merender jika perintah gagal.
 
-Blender memakai karakter/objek 3D prosedural, material, pencahayaan softbox, bayangan, kamera dengan depth-of-field selektif, Eevee (atau Cycles dengan denoising sebagai fallback), dan color management AgX. Untuk gaya video mascot vertikal, gunakan `env: "sunset"`, `caption_style: "mascot"`, dan `font: "Impact"`: cahaya hangat keemasan, caption putih kapital dengan outline hitam tebal, serta badge nama pembicara di atas caption dialog. Pastikan font Impact tersedia; jika tidak, pilih font tebal/condensed yang terpasang. File final H.264/AAC dimux dengan FFmpeg. Lihat README untuk instalasi Blender dan dependensi.
+Blender memakai karakter/objek 3D prosedural, material, pencahayaan softbox, bayangan, kamera dengan depth-of-field selektif, Eevee (atau Cycles dengan denoising sebagai fallback), dan color management AgX. Rig karakter diperbarui ke kepala voxel kotak membulat, torso jaket, tangan/kaki lebih terbaca, mata berkilau, beberapa potongan rambut, dan transisi gerak smootherstep agar berhenti/berangkat halus. Untuk gaya video mascot vertikal, gunakan `env: "sunset"`, `caption_style: "mascot"`, dan `font: "Impact"`: cahaya hangat keemasan, caption putih kapital dengan outline hitam tebal, serta badge nama pembicara di atas caption dialog. Pastikan font Impact tersedia; jika tidak, pilih font tebal/condensed yang terpasang. Durasi akhir dibatasi 120 detik. File final H.264/AAC dimux dengan FFmpeg. Lihat README untuk instalasi Blender dan dependensi.
 
 ## Claude Free di Android
 

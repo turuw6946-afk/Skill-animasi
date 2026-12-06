@@ -43,7 +43,7 @@ def parser_for_cli() -> argparse.ArgumentParser:
     )
     parser.add_argument("--crf", type=int, default=18, help="kualitas H.264 0-51; nilai lebih kecil lebih tinggi")
     parser.add_argument("--min", dest="minimum", type=float, default=20, help="batas bawah durasi untuk peringatan (detik)")
-    parser.add_argument("--max", dest="maximum", type=float, default=45, help="batas atas durasi untuk peringatan (detik)")
+    parser.add_argument("--max", dest="maximum", type=float, default=120, help="batas atas durasi untuk peringatan (detik); hard limit tetap 120")
     parser.add_argument("--strict-duration", action="store_true", help="hentikan render jika durasi di luar --min/--max")
     parser.add_argument("--force-tts", action="store_true", help="buat ulang semua suara dan abaikan cache TTS")
     parser.add_argument("--skip-doctor", action="store_true", help="lewati pemeriksaan awal Blender atau WebGL")
@@ -490,6 +490,8 @@ def main() -> int:
             )
             cursor += length
         total = cursor
+        if total > 120:
+            raise RuntimeError(f"Durasi render {total:.1f} detik melebihi batas maksimum 120 detik (2 menit). Kurangi dialog atau jumlah shot.")
         providers = sorted({shot["tts"]["provider"] for shot in timeline if shot["tts"]})
         provider_line = ", ".join(providers) if providers else "tanpa narasi"
         print(f"Durasi perkiraan: {total:.1f} detik | provider suara: {provider_line}")
