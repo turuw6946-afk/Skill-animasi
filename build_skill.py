@@ -37,7 +37,7 @@ def build_archive(destination: Path, files: list[Path]) -> None:
             name = f"animasi-3d-pro/{relative}"
             info = zipfile.ZipInfo(name, date_time=(2026, 12, 5, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
-            mode = 0o755 if path.name == "setup.sh" or path.suffix in {".py", ".mjs"} else 0o644
+            mode = 0o755 if path.name in {"setup.sh", "test.sh"} or path.suffix in {".py", ".mjs"} else 0o644
             info.external_attr = (stat.S_IFREG | mode) << 16
             archive.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
 

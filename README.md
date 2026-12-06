@@ -12,6 +12,14 @@ Paket Claude untuk membuat cerita animasi 3D orisinal dan merender MP4 HD dengan
 
 Claude Free di Android tidak bisa menjalankan Blender, FFmpeg, atau TTS di ponsel. Gunakan Claude untuk membuat satu `story.json` yang hemat token, lalu pindahkan ZIP dan JSON ke komputer untuk render MP4 dengan suara. Baca `animasi-3d-pro/README.md` untuk setup. Jika Claude Code atau sesi lain punya akses shell pada komputer, skill dapat menjalankan render langsung di sana.
 
+## Tes skill
+
+Jalankan dari root repositori. Skrip menyiapkan virtualenv, memasang dependensi Python, menjalankan unit test, dan memvalidasi contoh cerita. Tes FFmpeg aktif bila `ffmpeg` dan `ffprobe` tersedia di `PATH`.
+
+```bash
+bash animasi-3d-pro/scripts/test.sh
+```
+
 ## Bangun ulang ZIP
 
 ```bash
