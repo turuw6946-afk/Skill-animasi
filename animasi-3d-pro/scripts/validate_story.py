@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-MAX_DURATION_SECONDS = 3600
+MAX_DURATION_SECONDS = 120
 ENVIRONMENTS = {"day", "sunset", "night", "candy", "snow"}
 MOODS = {"fun", "calm", "epic", "spooky"}
 HATS = {"none", "cap", "crown", "tuft", "antenna", "bow", "party", "cat", "bunny"}
@@ -289,7 +289,7 @@ def validate_story(data: Any) -> list[str]:
     if not has_speech:
         errors.append("Tambahkan setidaknya satu 'say' agar video memiliki narasi dan subtitle.")
     if estimated_duration > MAX_DURATION_SECONDS:
-        errors.append(f"Durasi perkiraan {estimated_duration:.1f} detik melebihi batas maksimum 3600 detik (1 jam).")
+        errors.append(f"Durasi perkiraan {estimated_duration:.1f} detik melebihi batas maksimum 120 detik (2 menit).")
     return errors
 
 
