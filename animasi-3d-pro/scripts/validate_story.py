@@ -86,6 +86,11 @@ def validate_story(data: Any) -> list[str]:
     mood = data.get("mood", "fun")
     if not isinstance(mood, str) or mood not in MOODS:
         errors.append(f"'mood' harus salah satu dari: {', '.join(sorted(MOODS))}.")
+    caption_style = data.get("caption_style", "classic")
+    if not isinstance(caption_style, str) or caption_style not in {"classic", "mascot"}:
+        errors.append("'caption_style' harus 'classic' atau 'mascot'.")
+    if "font" in data and (not isinstance(data["font"], str) or not data["font"].strip() or "," in data["font"]):
+        errors.append("'font' harus nama font teks yang tidak kosong dan tanpa koma.")
 
     fps = data.get("fps", 30)
     if not isinstance(fps, int) or isinstance(fps, bool) or not 12 <= fps <= 60:

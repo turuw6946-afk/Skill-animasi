@@ -34,6 +34,8 @@
 | `title` | string | Wajib; dipakai untuk judul dan nama folder output. |
 | `env` | `day`, `sunset`, `night`, `candy`, `snow` | `day`. |
 | `mood` | `fun`, `calm`, `epic`, `spooky` | `fun`; memilih skor musik prosedural. |
+| `caption_style` | `classic`, `mascot` | `classic`; `mascot` memakai caption putih tebal huruf kapital, outline hitam kuat, dan label nama pembicara. |
+| `font` | nama font terpasang | `Arial`, atau `Impact` untuk `mascot`; pilih font yang tersedia di mesin render. |
 | `voice` | `ardi`, `gadis`, `eleven:<voice_id>`, atau nama suara `...Neural` | `ardi`; suara fallback/global dan dasar profil otomatis pertama. |
 | `voices` | object `{namaKarakter: voice}` | Opsional; override suara otomatis per karakter. Gunakan `_` untuk suara global/fallback. |
 | `narrator` | nama karakter dari `cast` | Opsional; karakter default yang bicara dan mulutnya bergerak. |

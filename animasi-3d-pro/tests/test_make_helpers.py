@@ -4,10 +4,30 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from make import _shift_voice_setting, blender_sfx, build_voice_profiles, slugify  # noqa: E402
+from make import _shift_voice_setting, blender_sfx, build_voice_profiles, slugify, write_captions  # noqa: E402
 
 
 class MakeHelpersTests(unittest.TestCase):
+    def test_mascot_caption_style_has_impact_white_outline_and_speaker_badge(self):
+        import tempfile
+        from pathlib import Path
+
+        timeline = [{
+            "tts": {"words": [{"t0": 0.0, "t1": 0.4, "w": "Joget!"}]},
+            "t0": 0.0, "lead": 0.0, "i": 0,
+            "source": {"say": "Joget!", "who": "raka"}, "speaker": "raka",
+        }]
+        with tempfile.TemporaryDirectory() as directory:
+            _, _, ass_path = write_captions(
+                Path(directory), "Tes", {"caption_style": "mascot"}, timeline, 1080, 1920,
+            )
+            ass = ass_path.read_text(encoding="utf-8")
+        self.assertIn("Style: D,Impact,96,", ass)
+        self.assertIn("Style: Tag,Arial,", ass)
+        self.assertIn("{\\rTag\\an2}RAKA{\\rD\\an2}\\N", ass)
+        self.assertIn("JOGET", ass)
+        self.assertNotIn("&H4DE1FF&", ass)
+
     def test_slugify_transliterates_title(self):
         self.assertEqual(slugify("Kue & Bintang!"), "kue-bintang")
 

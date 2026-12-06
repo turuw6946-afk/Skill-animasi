@@ -335,23 +335,32 @@ def write_captions(output_dir: Path, title: str, story: dict[str, Any], timeline
                 label = f"{speaker}: " if shot["source"].get("who") else ""
                 target.write(f"[{timestamp(shot['t0'] + shot['lead'], '.')[:-4]}] {label}{say}\n")
 
-    font_size = int(height * (0.037 if height > width else 0.06))
+    caption_style = story.get("caption_style", "classic")
+    mascot_style = caption_style == "mascot"
+    font_size = int(height * ((0.05 if mascot_style else 0.037) if height > width else (0.075 if mascot_style else 0.06)))
     margin_v = int(height * (0.27 if height > width else 0.1))
-    font_name = str(story.get("font", "Arial")).replace(",", "")
+    font_name = str(story.get("font", "Impact" if mascot_style else "Arial")).replace(",", "")
+    outline = max(5, font_size // 7) if mascot_style else max(4, font_size // 11)
+    shadow = max(3, font_size // 18) if mascot_style else max(2, font_size // 25)
     ass = (
         "[Script Info]\nScriptType: v4.00+\n"
         f"PlayResX: {width}\nPlayResY: {height}\n"
         "[V4+ Styles]\n"
         "Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\n"
-        f"Style: D,{font_name},{font_size},&H00FFFFFF,&H00FFFFFF,&H00301810,&H80000000,1,0,0,0,100,100,0,0,1,{max(4, font_size // 11)},{max(2, font_size // 25)},2,40,40,{margin_v},1\n"
-        "[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n"
+        f"Style: D,{font_name},{font_size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,1,0,0,0,100,100,0,0,1,{outline},{shadow},2,40,40,{margin_v},1\n"
+        + (f"Style: Tag,Arial,{max(16, int(font_size * 0.48))},&H00000000,&H00000000,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,0,0,3,2,0,2,40,40,0,1\n" if mascot_style else "")
+        + "[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n"
     )
     for chunk in chunks:
         for index, word in enumerate(chunk):
             end = chunk[index + 1][0] if index + 1 < len(chunk) else word[1] + 0.25
             displayed = [escape_ass_text(item[2]).upper() for item in chunk]
-            displayed[index] = r"{\c&H4DE1FF&\fscx112\fscy112}" + displayed[index] + r"{\r}"
+            if not mascot_style:
+                displayed[index] = r"{\c&H4DE1FF&\fscx112\fscy112}" + displayed[index] + r"{\r}"
             text = " ".join(displayed)
+            speaker = timeline[chunk[0][3]]["source"].get("who")
+            if mascot_style and speaker:
+                text = "{\\rTag\\an2}" + escape_ass_text(str(speaker)).upper() + "{\\rD\\an2}\\N" + text
             ass += f"Dialogue: 0,{timestamp(word[0], '.')[:-1]},{timestamp(max(word[0] + 0.04, end), '.')[:-1]},D,,0,0,0,,{text}\n"
     ass_path = output_dir / "captions.ass"
     ass_path.write_text(ass, encoding="utf-8")

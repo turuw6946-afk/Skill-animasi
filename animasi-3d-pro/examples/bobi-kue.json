@@ -1,7 +1,9 @@
 {
  "title": "Bobi dan Kue yang Kabur",
- "env": "day",
+ "env": "sunset",
  "mood": "fun",
+ "caption_style": "mascot",
+ "font": "Impact",
  "voice": "ardi",
  "cast": {
   "bobi": {

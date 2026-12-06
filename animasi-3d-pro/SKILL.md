@@ -27,7 +27,7 @@ Tujuan: dari permintaan pengguna menjadi MP4 kartun 3D HD. Pakai engine dan cont
    `auto` memakai Blender HD jika terpasang; jika tidak, memakai engine WebGL. Untuk memaksa Blender gunakan `--renderer blender`. Resolusi final 1080×1920 @30 fps; `--draft` hanya untuk cek cepat.
 4. Pastikan MP4 benar-benar ada sebelum menyebutnya selesai. Periksa `out/<slug>/kontak.jpg`, durasi, audio, subtitle, dan laporkan provider suara. Jangan mengklaim sudah merender jika perintah gagal.
 
-Blender memakai karakter/objek 3D prosedural, material, pencahayaan softbox, bayangan, kamera dengan depth-of-field selektif, Eevee (atau Cycles dengan denoising sebagai fallback), dan color management AgX. File final H.264/AAC dimux dengan FFmpeg. Lihat README untuk instalasi Blender dan dependensi.
+Blender memakai karakter/objek 3D prosedural, material, pencahayaan softbox, bayangan, kamera dengan depth-of-field selektif, Eevee (atau Cycles dengan denoising sebagai fallback), dan color management AgX. Untuk gaya video mascot vertikal, gunakan `env: "sunset"`, `caption_style: "mascot"`, dan `font: "Impact"`: cahaya hangat keemasan, caption putih kapital dengan outline hitam tebal, serta badge nama pembicara di atas caption dialog. Pastikan font Impact tersedia; jika tidak, pilih font tebal/condensed yang terpasang. File final H.264/AAC dimux dengan FFmpeg. Lihat README untuk instalasi Blender dan dependensi.
 
 ## Claude Free di Android
 
