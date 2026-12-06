@@ -64,7 +64,7 @@ Karakter:
 "bobi": {"c":"#ff7a59", "hat":"cap", "hc":"#ffd54a", "at":[-1, 0.5], "s":1, "hide":true, "face":"happy"}
 ```
 
-- `c`: warna karakter; `hc`: warna aksesori; `hair`: `swoop`, `spiky`, `side`, atau `crop`; `hair_c`: warna rambut `#RRGGBB`. Bentuk kepala, badan, lengan, dan kaki memakai siluet kotak voxel dengan tepi membulat, wajah/mata diperbarui, dan rambut bisa diatur berbeda dari topi.
+- `c`: warna karakter; `hc`: warna aksesori; `hair`: `swoop`, `spiky`, `side`, atau `crop`; `hair_c`: warna rambut `#RRGGBB`. Bentuk kepala, badan, lengan, dan kaki memakai siluet chibi membulat (bukan kotak voxel), wajah/mata diperbarui, dan rambut bisa diatur berbeda dari topi.
 - `hat`: `none`, `cap`, `crown`, `tuft`, `antenna`, `bow`, `party`, `cat`, `bunny`.
 - `at`: posisi awal `[x,z]`. `x` positif ke kanan frame, `z` mendekat ke kamera.
 - `s`: skala positif; `hide:true` menyembunyikan karakter sampai aksi `show` atau `pop`.

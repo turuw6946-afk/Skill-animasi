@@ -126,30 +126,30 @@ class Char{constructor(n,o){this.n=n;this.o=o;this.c=hex(o.c||'#ff7a59');this.hc
   const ph=this.ph,st=cl(this.spd/2.2,0,1.5);
   const R=trs(this.p[0]+m.x,this.p[1]+this.y+m.y+Math.abs(Math.sin(ph))*.07*st,this.p[2],(this.o.pitch0||0)+m.pitch+m.lean,this.yaw+m.yaw,this.roll+Math.sin(ph)*.05*st,sxz*sc*k,sy*sc*k,sxz*sc*k);
   const col=this.c,dark=sc3(col,.72),belly=sc3(mix3(col,[1,1,1],.42),1.12),shoe=hex('#514150');
-  const S=M.sph,V=M.vox;
-  // Rounded voxel silhouette: square oversized head, tailored jacket torso, distinct limbs.
+  const S=M.sph,V=M.sph;
+  // Plush rounded mascot silhouette with a separated torso, soft limbs, and oversized head.
   push(V,mul(R,trs(0,.66,0,0,0,0,.43,.53,.36)),col);
   push(V,mul(R,trs(0,1.27,.025,0,0,0,.48,.47,.42)),col);
-  push(M.box,mul(R,trs(0,.64,.337,0,0,0,.245,.32,.05)),belly,'soft');
+  push(S,mul(R,trs(0,.64,.337,0,0,0,.245,.32,.065)),belly,'soft');
   occ.push([...vtx(R,0,.70,0),.48*sc]);
   // Short, separated legs and rounded shoes keep the feet grounded.
   const pl=Math.sin(ph)*.9*st;
   for(const sd of[1,-1]){const a=pl*sd;
    const L=mul(R,trs(sd*.17,.36+Math.max(0,-Math.sin(ph)*sd)*.08*st,0,a,0,0,1,1,1));
    push(V,mul(L,trs(0,-.13,0,0,0,0,.13,.19,.13)),dark);
-   push(M.box,mul(L,trs(0,-.29,.06,0,0,0,.17,.085,.24)),shoe,'soft');}
+   push(S,mul(L,trs(0,-.29,.06,0,0,0,.17,.085,.24)),shoe,'soft');}
   // Arms attach at the shoulders and end in soft mitten hands.
   const idle=Math.sin(T*1.7+this.seed)*.04,as=Math.sin(ph)*.9*st;
   for(const sd of[1,-1]){const r=sd>0,out=(r?m.arm:m.arml)+.12+idle,sw=(r?m.arms:m.armls)+as*(r?-1:1);
    const A=mul(R,trs(sd*.41,.86,0,-sw,0,sd*out,1,1,1));
-   push(V,mul(A,trs(0,-.22,0,0,0,0,.12,.24,.12)),col);
-   push(V,mul(A,trs(0,-.43,.015,0,0,0,.13,.13,.13)),belly);
+   push(S,mul(A,trs(0,-.22,0,0,0,0,.12,.24,.12)),col);
+   push(S,mul(A,trs(0,-.43,.015,0,0,0,.13,.13,.13)),belly);
    if(r)this.hand=vtx(A,0,-.48,.06)}
   // Face features sit on the head surface and stay evenly spaced as it animates.
   const es=m.eye*fc.es,bl=(Math.floor((T+this.seed)%3.4*30)<3||m.eyeOpen<1)?.1:1,eo=Math.min(bl,m.eyeOpen);
   const lv=this.lookVec();
   for(const sd of[1,-1]){const ex=sd*.17;
-   push(M.box,mul(R,trs(ex,1.36,.442,0,0,0,.125*es**.5,.14*es*Math.max(eo,.12),.035)),[1,1,1],'shiny');
+   push(S,mul(R,trs(ex,1.36,.418,0,0,0,.14*es**.5,.16*es*Math.max(eo,.12),.078)),[1,1,1],'shiny');
    if(eo>.3){const pc=fc.love?hex('#ff4f9a'):hex('#1b1830');
     push(S,mul(R,trs(ex+lv[0]*.045,1.36+lv[1]*.045*es,.484,0,0,0,.071*es**.4,.092*es**.6*Math.min(1,eo),.036)),pc,'shiny');
     push(S,mul(R,trs(ex+lv[0]*.045-.023,1.40+lv[1]*.045,.515,0,0,0,.024,.027,.018)),[1,1,1],'glow');}
@@ -160,14 +160,14 @@ class Char{constructor(n,o){this.n=n;this.o=o;this.c=hex(o.c||'#ff7a59');this.hc
   const mo=cl(Math.max(fc.mh,m.mouth,this.mouth),0,1),mouthY=1.045+(fc.my||0);
   push(S,mul(R,trs(0,mouthY,.447,0,0,0,.13*fc.mw*(1-.25*mo),.02+.13*mo+(fc.mh<.1&&mo<.1?.012:.0),.04)),hex('#3a0f1c'),'matte');
   if(mo>.25)push(S,mul(R,trs(0,mouthY-.04*mo,.48,0,0,0,.07*fc.mw,.035*mo,.025)),hex('#ff6f8a'),'matte');
-  // Layered block hair (voxel-inspired) is independent of hats/accessories.
+  // Soft sculpted hair locks are independent of hats/accessories.
   const hair=this.o.hair||'none',hairc=hex(this.o.hair_c||'#38231c');
   if(hair!=='none'){
-   push(M.box,mul(R,trs(0,1.72,-.015,0,0,0,.47,.16,.38)),hairc,'soft');
-   if(hair==='swoop'){push(M.box,mul(R,trs(-.08,1.61,.34,0,0,-.16,.34,.18,.14)),hairc,'soft');push(M.box,mul(R,trs(.37,1.53,.08,0,0,-.12,.12,.22,.25)),hairc,'soft')}
-   if(hair==='spiky')for(let i=-1;i<=1;i++)push(M.box,mul(R,trs(i*.25,1.91,-.02,0,0,i*.28,.13,.24,.16)),hairc,'soft');
-   if(hair==='side'){push(M.box,mul(R,trs(.18,1.62,.34,0,0,.20,.37,.16,.13)),hairc,'soft');push(M.box,mul(R,trs(-.37,1.49,.05,0,0,0,.12,.24,.24)),hairc,'soft')}
-   if(hair==='crop')for(const x of[-.3,-.1,.1,.3])push(M.box,mul(R,trs(x,1.79,.28,0,0,0,.10,.16,.12)),hairc,'soft');
+   push(S,mul(R,trs(0,1.72,-.015,0,0,0,.47,.16,.38)),hairc,'soft');
+   if(hair==='swoop'){push(S,mul(R,trs(-.08,1.61,.34,0,0,-.16,.34,.18,.14)),hairc,'soft');push(S,mul(R,trs(.37,1.53,.08,0,0,-.12,.12,.22,.25)),hairc,'soft')}
+   if(hair==='spiky')for(let i=-1;i<=1;i++)push(S,mul(R,trs(i*.25,1.91,-.02,0,0,i*.28,.13,.24,.16)),hairc,'soft');
+   if(hair==='side'){push(S,mul(R,trs(.18,1.62,.34,0,0,.20,.37,.16,.13)),hairc,'soft');push(S,mul(R,trs(-.37,1.49,.05,0,0,0,.12,.24,.24)),hairc,'soft')}
+   if(hair==='crop')for(const x of[-.3,-.1,.1,.3])push(S,mul(R,trs(x,1.79,.28,0,0,0,.10,.16,.12)),hairc,'soft');
   }
   // accessory
   const h=this.o.hat||'none',ac=this.hc,top=1.72;
@@ -290,7 +290,7 @@ let gP,gS,shTex,shFB,SH=2048;
 function setup(spec){SPEC=spec;FPS=spec.fps||30;W=spec.w;H=spec.h;cv.width=W;cv.height=H;
  gl=cv.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true,alpha:false});if(!gl)throw new Error('webgl2');
  gP=prog(VS,FS);gS=prog(VSS,FSS);
- M.sph=se(1,1);M.vox=se(.42,.42,40,28);M.box=se(.28,.28,40,28);M.cyl=se(.22,1,44,24);M.dia=se(2,2,16,10);M.cone=cone(.5,0,40);M.star=starMesh();M.gable=gableMesh();M.ico=rockMesh();
+ M.sph=se(1,1);M.box=se(.28,.28,40,28);M.cyl=se(.22,1,44,24);M.dia=se(2,2,16,10);M.cone=cone(.5,0,40);M.star=starMesh();M.gable=gableMesh();M.ico=rockMesh();
  shTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,shTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SH,SH,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
  shFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shTex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);

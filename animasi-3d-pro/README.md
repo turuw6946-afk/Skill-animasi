@@ -34,7 +34,7 @@ Jika Blender ada di luar PATH, set `BLENDER_PATH=/path/ke/blender`. Renderer oto
 - macOS (Homebrew): `brew install ffmpeg`
 - Windows (winget): `winget install Gyan.FFmpeg.Shared`, lalu buka ulang terminal
 
-Perlu build FFmpeg lengkap yang memuat encoder `libx264` dan filter `ass`. Periksa dengan `ffmpeg -encoders` dan `ffmpeg -filters`.
+FFmpeg/ffprobe tidak dibundel di ZIP karena binary berbeda per OS dan arsitektur. Setup memeriksa keduanya dan menampilkan perintah instalasi jika belum tersedia. Perlu build FFmpeg lengkap yang memuat encoder `libx264` dan filter `ass`; periksa dengan `ffmpeg -encoders` dan `ffmpeg -filters`.
 
 ### Setup WebGL fallback (opsional)
 

@@ -52,7 +52,7 @@ class ValidateStoryTests(unittest.TestCase):
         errors = validate_story(story)
         self.assertTrue(any("go memerlukan x z" in error for error in errors))
 
-    def test_voxel_hair_styles_are_validated(self):
+    def test_rounded_hair_styles_are_validated(self):
         story = copy.deepcopy(self.example)
         story["cast"]["bobi"]["hair"] = "unknown-cut"
         errors = validate_story(story)

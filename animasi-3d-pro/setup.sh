@@ -9,8 +9,17 @@ need_cmd() {
 }
 
 need_cmd python3
-need_cmd ffmpeg
-need_cmd ffprobe
+if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+  echo "FFmpeg + ffprobe belum terpasang. Instal paket FFmpeg lengkap terlebih dahulu:" >&2
+  case "$(uname -s)" in
+    Linux*)  echo "  Ubuntu/Debian: sudo apt update && sudo apt install ffmpeg" >&2 ;;
+    Darwin*) echo "  macOS: brew install ffmpeg" >&2 ;;
+    MINGW*|MSYS*|CYGWIN*) echo "  Windows PowerShell: winget install Gyan.FFmpeg.Shared" >&2 ;;
+    *)       echo "  Unduh build FFmpeg resmi: https://ffmpeg.org/download.html" >&2 ;;
+  esac
+  echo "Pastikan perintah ffmpeg dan ffprobe tersedia di PATH, lalu jalankan setup lagi." >&2
+  exit 1
+fi
 if [[ "$INSTALL_WEBGL" != "0" ]]; then
   need_cmd node
   need_cmd npm

@@ -186,19 +186,19 @@ def create_hair(parent, style, color):
     if style not in {"swoop", "spiky", "side", "crop"}:
         return
     hair_mat = material(f"hair-{color}", color, 0.34)
-    add_primitive("cube", "Hair crown", (0, 0.005, 1.77), (0.48, 0.39, 0.16), hair_mat, parent)
+    add_primitive("sphere", "Hair crown", (0, 0.005, 1.77), (0.49, 0.41, 0.20), hair_mat, parent)
     if style == "swoop":
-        add_primitive("cube", "Hair fringe", (-0.08, -0.30, 1.65), (0.35, 0.14, 0.20), hair_mat, parent, (0, 0, -0.16))
-        add_primitive("cube", "Hair side lock", (0.36, -0.12, 1.57), (0.13, 0.28, 0.24), hair_mat, parent, (0, 0, -0.12))
+        add_primitive("sphere", "Swept hair fringe", (-0.08, -0.30, 1.65), (0.36, 0.16, 0.20), hair_mat, parent, (0, 0, -0.16))
+        add_primitive("sphere", "Rounded side lock", (0.36, -0.12, 1.57), (0.15, 0.29, 0.25), hair_mat, parent, (0, 0, -0.12))
     elif style == "spiky":
         for index, x in enumerate((-0.27, 0, 0.27)):
-            add_primitive("cube", "Hair spike", (x, 0, 1.94), (0.16, 0.18, 0.25), hair_mat, parent, (0, 0, (index - 1) * 0.28))
+            add_primitive("sphere", "Soft hair tuft", (x, 0, 1.94), (0.16, 0.18, 0.25), hair_mat, parent, (0, 0, (index - 1) * 0.28))
     elif style == "side":
-        add_primitive("cube", "Side fringe", (0.20, -0.30, 1.65), (0.40, 0.13, 0.18), hair_mat, parent, (0, 0, 0.22))
-        add_primitive("cube", "Side lock", (-0.38, -0.08, 1.55), (0.12, 0.25, 0.27), hair_mat, parent)
+        add_primitive("sphere", "Rounded side fringe", (0.20, -0.30, 1.65), (0.40, 0.15, 0.18), hair_mat, parent, (0, 0, 0.22))
+        add_primitive("sphere", "Rounded side lock", (-0.38, -0.08, 1.55), (0.14, 0.27, 0.28), hair_mat, parent)
     elif style == "crop":
         for x in (-0.32, -0.12, 0.08, 0.28):
-            add_primitive("cube", "Crop hair tile", (x, -0.19, 1.82), (0.12, 0.22, 0.18), hair_mat, parent)
+            add_primitive("sphere", "Soft crop curl", (x, -0.19, 1.82), (0.13, 0.22, 0.18), hair_mat, parent)
 
 
 def create_character(name, config):
@@ -213,33 +213,32 @@ def create_character(name, config):
     blush_mat = material("blush", "#ff9bab", 0.7)
     nose_mat = material("nose-coral", "#e78378", 0.38)
 
-    # Compact chibi proportions: separate torso and oversized head give the
-    # character a readable silhouette instead of a single floating bean.
-    body = add_primitive("cube", f"{name} voxel jacket torso", (0, 0, 0.68), (0.43, 0.36, 0.53), body_mat, root)
-    add_primitive("cube", f"{name} jacket panel", (0, -0.365, 0.68), (0.25, 0.045, 0.35), belly_mat, root)
-    add_primitive("cube", f"{name} voxel head", (0, -0.015, 1.32), (0.49, 0.43, 0.49), body_mat, root)
+    # Rounded mascot proportions with plush cheeks and a clearly separated jacket torso.
+    body = add_primitive("sphere", f"{name} plush jacket torso", (0, 0, 0.68), (0.44, 0.38, 0.55), body_mat, root)
+    add_primitive("sphere", f"{name} soft jacket panel", (0, -0.35, 0.66), (0.25, 0.07, 0.34), belly_mat, root)
+    add_primitive("sphere", f"{name} round head", (0, -0.015, 1.32), (0.49, 0.43, 0.49), body_mat, root)
     eyes, pupils = [], []
     for side in (-1, 1):
-        eye = add_primitive("cube", f"{name} eye white", (side * 0.17, -0.458, 1.405), (0.125, 0.045, 0.145), white, root)
-        pupil = add_primitive("sphere", f"{name} pupil", (side * 0.17, -0.512, 1.40), (0.060, 0.035, 0.083), pupil_mat, root)
-        add_primitive("sphere", f"{name} eye glint", (side * 0.17 - 0.020, -0.545, 1.435), (0.022, 0.014, 0.026), white, root)
-        add_primitive("cube", f"{name} cheek patch", (side * 0.31, -0.441, 1.17), (0.075, 0.025, 0.04), blush_mat, root)
-        add_primitive("cube", f"{name} angled brow", (side * 0.17, -0.457, 1.61), (0.14, 0.025, 0.025), ink, root, (0, 0, -side * 0.16))
+        eye = add_primitive("sphere", f"{name} glossy eye", (side * 0.17, -0.458, 1.405), (0.125, 0.060, 0.15), white, root)
+        pupil = add_primitive("sphere", f"{name} expressive pupil", (side * 0.17, -0.512, 1.40), (0.060, 0.035, 0.083), pupil_mat, root)
+        add_primitive("sphere", f"{name} eye glint", (side * 0.17 - 0.020, -0.545, 1.435), (0.026, 0.016, 0.031), white, root)
+        add_primitive("sphere", f"{name} cheek blush", (side * 0.31, -0.441, 1.17), (0.085, 0.027, 0.045), blush_mat, root)
+        add_primitive("sphere", f"{name} soft brow", (side * 0.17, -0.457, 1.61), (0.15, 0.035, 0.028), ink, root, (0, 0, -side * 0.16))
         eyes.append(eye)
         pupils.append((pupil, side))
-    add_primitive("cube", f"{name} nose", (0, -0.475, 1.205), (0.055, 0.035, 0.045), nose_mat, root)
-    mouth = add_primitive("cube", f"{name} smile", (0, -0.455, 1.045), (0.13, 0.025, 0.045), ink, root)
+    add_primitive("sphere", f"{name} button nose", (0, -0.475, 1.205), (0.055, 0.04, 0.045), nose_mat, root)
+    mouth = add_primitive("sphere", f"{name} smile", (0, -0.455, 1.045), (0.13, 0.035, 0.052), ink, root)
     arm_pivots = []
     for side in (-1, 1):
         pivot = add_empty(f"{name} arm pivot", (side * 0.39, 0, 0.91), root)
-        add_primitive("cube", f"{name} jacket sleeve", (0, 0, -0.19), (0.14, 0.15, 0.24), body_mat, pivot)
-        add_primitive("cube", f"{name} glove hand", (0, -0.015, -0.39), (0.14, 0.13, 0.13), belly_mat, pivot)
+        add_primitive("sphere", f"{name} puff sleeve", (0, 0, -0.19), (0.14, 0.15, 0.24), body_mat, pivot)
+        add_primitive("sphere", f"{name} mitten hand", (0, -0.015, -0.39), (0.14, 0.13, 0.13), belly_mat, pivot)
         arm_pivots.append(pivot)
     legs = []
     shoe_mat = material("shoe-dark", "#513c4d", 0.5)
     for side in (-1, 1):
-        leg = add_primitive("cube", f"{name} block trousers", (side * 0.17, 0, 0.25), (0.14, 0.16, 0.24), body_mat, root)
-        add_primitive("cube", f"{name} chunky shoe", (side * 0.18, -0.08, 0.08), (0.18, 0.24, 0.10), shoe_mat, root)
+        leg = add_primitive("sphere", f"{name} soft trousers", (side * 0.17, 0, 0.25), (0.14, 0.16, 0.24), body_mat, root)
+        add_primitive("sphere", f"{name} rounded sneaker", (side * 0.18, -0.08, 0.08), (0.18, 0.24, 0.10), shoe_mat, root)
         legs.append(leg)
     create_hair(root, config.get("hair", "none"), config.get("hair_c", "#38231c"))
     create_hat(root, config.get("hat", "none"), config.get("hc", "#ffd54a"))
