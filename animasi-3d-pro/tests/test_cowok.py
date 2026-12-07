@@ -1,0 +1,74 @@
+import json
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import cowok  # noqa: E402
+from validate_story import load_story, validate_story  # noqa: E402
+
+
+class OutfitTests(unittest.TestCase):
+    def test_colors_and_shorts(self):
+        outfit = cowok.resolve_outfit({"shirt": "Merah", "pants": "#112233", "pants_style": "pendek"})
+        self.assertEqual(outfit["shirt"], "#d93a3a")
+        self.assertEqual(outfit["pants"], "#112233")
+        self.assertTrue(outfit["shorts"])
+        self.assertFalse(cowok.resolve_outfit({})["shorts"])
+
+    def test_validation(self):
+        self.assertEqual(cowok.validate_cast_entry("a", {"model": "cowok", "shirt": "biru", "pants_style": "pendek"}), [])
+        self.assertTrue(cowok.validate_cast_entry("a", {"model": "cowok", "shirt": "warnaaneh"}))
+        self.assertTrue(cowok.validate_cast_entry("a", {"model": "cowok", "pants_style": "tiga"}))
+        self.assertTrue(cowok.validate_cast_entry("a", {"shirt": "biru"}))
+        self.assertTrue(cowok.validate_cast_entry("a", {"model": "robot"}))
+
+
+class FaceTests(unittest.TestCase):
+    def test_blinks_never_overlap_and_are_deterministic(self):
+        blinks = cowok.blink_schedule(5, 60, [3.0, 10.0])
+        self.assertEqual(blinks, cowok.blink_schedule(5, 60, [3.0, 10.0]))
+        for (s1, l1), (s2, _) in zip(blinks, blinks[1:]):
+            self.assertGreaterEqual(s2, s1 + l1)
+        self.assertGreater(len(blinks), 5)
+
+    def test_blink_amount_range(self):
+        blinks = [(1.0, 0.2)]
+        self.assertEqual(cowok.blink_amount(blinks, 0.5), 0.0)
+        self.assertGreater(cowok.blink_amount(blinks, 1.08), 0.9)
+
+    def test_mouth_follows_speech_and_rests(self):
+        env = [0.0] * 5 + [0.8, 0.2, 0.9, 0.1] * 6 + [0.0] * 10
+        opening, width = cowok.mouth_track(env, 1, 24)
+        self.assertEqual(len(opening), len(env))
+        self.assertEqual(opening[0], 0.0)
+        self.assertGreater(max(opening), 0.6)
+        self.assertEqual(opening[-1], 0.0)
+        self.assertGreater(len({round(w, 2) for w in width}), 3)
+
+    def test_tracks_only_for_cowok(self):
+        cast = {"a": {"model": "cowok"}, "b": {}}
+        speech = [{"who": "a", "t": 0.5, "n": 4, "env": [0.5, 0.9, 0.7, 0.3]}]
+        tracks = cowok.build_face_tracks(cast, speech, 24, 2.0, "t")
+        self.assertEqual(list(tracks), ["a"])
+        self.assertEqual(len(tracks["a"]["open"]), 49)
+        self.assertGreater(tracks["a"]["open"][13], 0)
+
+
+class AssetAndStoryTests(unittest.TestCase):
+    def test_asset(self):
+        asset = json.loads((ROOT / "assets" / "cowok.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(asset["parts"]), {"torso", "head", "arm_l", "arm_r", "leg_l", "leg_r"})
+        for part in asset["parts"].values():
+            for mesh in part["meshes"].values():
+                self.assertEqual(len(mesh["p"]), len(mesh["n"]))
+                self.assertEqual(len(mesh["p"]) % 9, 0)
+
+    def test_example_valid(self):
+        story = load_story(ROOT / "examples" / "cowok-demo.json")
+        self.assertEqual(validate_story(story), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

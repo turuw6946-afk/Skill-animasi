@@ -170,8 +170,13 @@ class Char{constructor(n,o){this.n=n;this.o=o;this.c=hex(o.c||'#ff7a59');this.hc
    if(hair==='crop')for(const x of[-.3,-.1,.1,.3])push(M.box,mul(R,trs(x,1.79,.28,0,0,0,.10,.16,.12)),hairc,'soft');
   }
   // accessory
-  const h=this.o.hat||'none',ac=this.hc,top=1.72;
-  const C=M.cyl,K=M.cone,D=M.dia;
+  const top=1.72,D=M.dia;this.hats(R,col);
+  if(this.stars>0){for(let i=0;i<3;i++){const a=T*5+i*2.1;push(D,mul(R,trs(Math.cos(a)*.5,top+.35,Math.sin(a)*.5,0,T*4,0,.11,.11,.11)),hex('#ffe14d'),'glow');}}
+  // hold
+  if(this.hold&&props[this.hold])props[this.hold].p=[this.hand[0],this.hand[1]-.05,this.hand[2]];
+  // shadow-only contact: nothing
+ }
+ hats(R,col){const h=this.o.hat||'none',ac=this.hc,top=1.72,S=M.sph,C=M.cyl,K=M.cone;
   if(h==='cap'){push(S,mul(R,trs(0,top-.1,-.01,0,0,0,.49,.25,.49)),ac);push(C,mul(R,trs(0,top-.17,.4,.22,0,0,.3,.035,.26)),sc3(ac,.8))}
   if(h==='crown'){push(C,mul(R,trs(0,top+.02,0,0,0,0,.3,.09,.3)),hex('#ffc83a'),'shiny');for(let i=-1;i<=1;i++)push(K,mul(R,trs(i*.2,top+.16,0,0,0,0,.09,.2,.09)),hex('#ffc83a'),'shiny');}
   if(h==='tuft')for(let i=-1;i<=1;i++)push(S,mul(R,trs(i*.07+this.sw*.4,top+.08+(i==0?.05:0),0,0,0,i*.4-this.sw,.05,.16,.05)),ac);
@@ -180,10 +185,74 @@ class Char{constructor(n,o){this.n=n;this.o=o;this.c=hex(o.c||'#ff7a59');this.hc
   if(h==='party'){push(K,mul(R,trs(0,top+.2,0,0,0,0,.28,.55,.28)),ac);push(S,mul(R,trs(0,top+.5,0,0,0,0,.07,.07,.07)),[1,1,1]);}
   if(h==='cat')for(const sd of[1,-1])push(K,mul(R,trs(sd*.3,top-.02,0,0,0,-sd*.45,.2,.3,.1)),col);
   if(h==='bunny')for(const sd of[1,-1])push(S,mul(R,trs(sd*.18+this.sw*.3,top+.25,0,0,0,-sd*.2-this.sw*1.5,.1,.32,.07)),col);
-  if(this.stars>0){for(let i=0;i<3;i++){const a=T*5+i*2.1;push(D,mul(R,trs(Math.cos(a)*.5,top+.35,Math.sin(a)*.5,0,T*4,0,.11,.11,.11)),hex('#ffe14d'),'glow');}}
-  // hold
+ }
+}
+// ---------- male model (cowok): low-poly doll built from spec.models.cowok ----------
+// Parts are split at the joints in the asset; shirt, trousers, shorts, shoes, skin and hair are recoloured per region.
+// Blink, mouth opening and mouth width come per frame from spec.faces (computed in Python), so every renderer agrees.
+const DOLLS={};
+function dollMeshes(asset){const out={};
+ for(const[pn,part]of Object.entries(asset.parts)){const ms={};
+  for(const[rn,m]of Object.entries(part.meshes)){const P=[],I=[],n=m.p.length/3;
+   for(let i=0;i<n;i++){P.push(m.p[i*3],m.p[i*3+1],m.p[i*3+2],m.n[i*3],m.n[i*3+1],m.n[i*3+2]);I.push(i)}
+   ms[rn]=mk(P,I)}
+  out[pn]={pivot:part.pivot,ms}}
+ return out}
+const SMILE={happy:.5,love:.45,smug:.4,evil:.55,neutral:.1,sad:-.55,angry:-.3,shock:0,sleepy:.05};
+class CharM extends Char{
+ constructor(n,o){super(n,o);const f=o.outfit||{};this.A=SPEC.models.cowok;this.D=DOLLS.cowok;
+  this.cl={skin:hex(f.skin||'#ffdaba'),hair:hex(f.hair||'#63421f'),shirt:hex(f.shirt||'#9e9e9e'),pants:hex(f.pants||'#444444'),shoes:hex(f.shoes||'#51341f')};
+  this.cl.pants_lower=f.shorts?this.cl.skin:this.cl.pants;
+  this.trk=(SPEC.faces||{})[n]||null}
+ build(){const m=this.m,sc=this.sc,fx=FACE[this.face]||FACE.happy;const k=this.pop*this.vis;if(k<.01)return;
+  const sy=1+this.q,sxz=1/Math.sqrt(Math.max(.3,sy)),ph=this.ph,st=cl(this.spd/2.2,0,1.5);
+  const R=trs(this.p[0]+m.x,this.p[1]+this.y+m.y+Math.abs(Math.sin(ph))*.05*st,this.p[2],(this.o.pitch0||0)+m.pitch+m.lean,this.yaw+m.yaw,this.roll+Math.sin(ph)*.04*st,sxz*sc*k,sy*sc*k,sxz*sc*k);
+  const D=this.D,C=this.cl,A=this.A,J=A.joints,F=A.face,S=M.sph;
+  const part=(Mx,pn)=>{for(const[rn,mesh]of Object.entries(D[pn].ms))push(mesh,Mx,C[rn],rn==='shoes'||rn==='hair'?'clay':'soft')};
+  occ.push([...vtx(R,0,1.0,0),.36*sc]);
+  part(R,'torso');
+  // Long legs swing gently from the hip; the opposite arm swings with them.
+  const pl=Math.sin(ph)*.5*st;
+  for(const sd of[1,-1]){const pn=sd>0?'leg_l':'leg_r',P=D[pn].pivot;
+   part(mul(R,trs(P[0],P[1]+Math.max(0,-Math.sin(ph)*sd)*.05*st,P[2],pl*sd,0,0,1,1,1)),pn)}
+  // The asset is in T-pose: rest = hanging down (-90 deg about Z) plus the usual outward swing.
+  const idle=Math.sin(T*1.7+this.seed)*.04,as=Math.sin(ph)*.7*st;
+  for(const sd of[1,-1]){const r=sd>0,pn=r?'arm_l':'arm_r',P=D[pn].pivot,out=(r?m.arm:m.arml)+.09+idle,sw=(r?m.arms:m.armls)+as*sd;
+   const Ar=mul(R,trs(P[0],P[1],P[2],-sw,0,sd*(out-Math.PI/2),1,1,1));part(Ar,pn);
+   if(r)this.hand=vtx(Ar,J.hand_reach*.72,0,0)}
+  // Head turns towards what the character looks at; the eyes follow a little further.
+  const lv=this.lookVec(),P=D.head.pivot,tr=this.trk;
+  const fi=tr?Math.min(tr.blink.length-1,Math.max(0,Math.round(T*FPS))):0;
+  const blink=tr?tr.blink[fi]:0,topen=tr?tr.open[fi]:0,twide=tr?tr.wide[fi]:1;
+  const Hm=mul(R,trs(P[0],P[1],P[2],-lv[1]*.3+topen*.03,lv[0]*.45+Math.sin(T*.9+this.seed)*.02,Math.sin(T*.6+this.seed)*.012,1,1,1));
+  part(Hm,'head');
+  // Face on the flat front of the head.
+  const W=F.width,H=F.skin_top-F.skin_bottom,pz=F.plane_z;
+  const ey=F.skin_bottom+H*.60,ex=W*.235,ew=W*.11,eh=W*.095,es=m.eye*fx.es;
+  const open=Math.min(1-blink,m.eyeOpen,Math.min(1,es)),close=1-open,big=es>1?Math.sqrt(es):1;
+  const lash=hex('#2a1a14'),brow=mix3(C.hair,[0,0,0],.4),pc=fx.love?hex('#ff4f9a'):hex('#1b1830');
+  for(const sd of[1,-1]){const x=sd*ex;
+   push(M.box,mul(Hm,trs(x,ey,pz+.002,0,0,0,ew*big,eh*big,.004)),[1,1,1],'shiny');
+   push(S,mul(Hm,trs(x+lv[0]*ew*.35,ey+lv[1]*eh*.3,pz+.005,0,0,0,ew*.52*big,eh*.7*big,.004)),pc,'shiny');
+   push(S,mul(Hm,trs(x+lv[0]*ew*.35-ew*.2,ey+eh*.25+lv[1]*eh*.3,pz+.0075,0,0,0,ew*.16,eh*.2,.002)),[1,1,1],'glow');
+   // Eyelid slides down over the eye (blink, sleepy); its edge stays visible as a lash line.
+   if(close>.02){const cv=close*2*eh*big+.002;
+    push(M.box,mul(Hm,trs(x,ey+eh*big-cv/2+.001,pz+.0085,0,0,0,ew*big*1.12,cv/2,.0035)),C.skin,'soft');
+    push(M.box,mul(Hm,trs(x,ey+eh*big-cv+.001,pz+.0095,0,0,0,ew*big*1.12,.0022,.002)),lash,'matte')}
+   push(S,mul(Hm,trs(x,ey+eh*1.9+(fx.b+m.bY)*.012,pz+.003,0,0,-sd*(fx.t+m.bT)*.5,ew*1.25,.0042,.004)),brow,'matte')}
+  push(M.box,mul(Hm,trs(0,ey-H*.12,pz+.008,0,0,0,W*.05,H*.07,.008)),sc3(C.skin,.86),'soft');
+  // Mouth: opening from speech/laugh, width glides per syllable; teeth and tongue show when it is open.
+  const my=F.skin_bottom+H*.17+(fx.my||0)*.5,mo=cl(Math.max(fx.mh,m.mouth,topen),0,1);
+  const mw=W*.16*fx.mw*twide*(1-.2*mo),mh=.0035+.03*mo,dark=hex('#3a0f1c');
+  push(S,mul(Hm,trs(0,my,pz+.004,0,0,0,mw,mh,.004)),dark,'matte');
+  if(mo>.28)push(M.box,mul(Hm,trs(0,my+mh*.62,pz+.0055,0,0,0,mw*.78,Math.min(.007,mh*.28),.002)),[.96,.96,.94],'soft');
+  if(mo>.42)push(S,mul(Hm,trs(0,my-mh*.45,pz+.0055,0,0,0,mw*.5,mh*.4,.002)),hex('#e0607a'),'matte');
+  const sm=SMILE[this.face]??.1;
+  if(mo<.4)for(const sd of[1,-1])push(M.box,mul(Hm,trs(sd*mw*.92,my+sm*.006,pz+.005,0,0,sd*sm*.7,.007,.0028,.002)),dark,'matte');
+  // Hats keep the chibi layout; map its head-top (y=1.72) onto this head.
+  const kk=.24;this.hats(mul(Hm,trs(0,F.head_top-1.72*kk,0,0,0,0,kk,kk,kk)),C.hair);
+  if(this.stars>0)for(let i=0;i<3;i++){const a=T*5+i*2.1;push(M.dia,mul(Hm,trs(Math.cos(a)*.16,F.head_top+.08,Math.sin(a)*.16,0,T*4,0,.04,.04,.04)),hex('#ffe14d'),'glow')}
   if(this.hold&&props[this.hold])props[this.hold].p=[this.hand[0],this.hand[1]-.05,this.hand[2]];
-  // shadow-only contact: nothing
  }}
 function vtx(Mx,x,y,z){return[Mx[0]*x+Mx[4]*y+Mx[8]*z+Mx[12],Mx[1]*x+Mx[5]*y+Mx[9]*z+Mx[13],Mx[2]*x+Mx[6]*y+Mx[10]*z+Mx[14]]}
 function sfxAdd(k,v=1){sfx.push({t:+T.toFixed(3),k,v})}
@@ -295,7 +364,8 @@ function setup(spec){SPEC=spec;FPS=spec.fps||30;W=spec.w;H=spec.h;cv.width=W;cv.
  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
  shFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shTex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  const e=ENV[spec.env]||ENV.day;E={...e,zen:hex(e.zen),hor:hex(e.hor),g1:hex(e.g1),g2:hex(e.g2),sun:sc3(hex(e.sun),e.si),sky:sc3(hex(e.sky),e.ai),gr:sc3(hex(e.gr),e.ai*.8),dir:nrm(e.dir)};
- for(const[n,o]of Object.entries(spec.cast||{}))chars[n]=new Char(n,o);
+ if(spec.models&&spec.models.cowok)DOLLS.cowok=dollMeshes(spec.models.cowok);
+ for(const[n,o]of Object.entries(spec.cast||{})){if(o.model==='cowok'&&!DOLLS.cowok)throw new Error('model cowok tidak ada di timeline (spec.models.cowok)');chars[n]=o.model==='cowok'?new CharM(n,o):new Char(n,o)}
  for(const[n,o]of Object.entries(spec.props||{}))props[n]=new Prop(n,o);
  evs=(spec.events||[]).slice().sort((a,b)=>a.t-b.t);
  buildDecor(e);sim.speech=spec.speech||[];cam.shot=null}
@@ -317,7 +387,7 @@ function sim(f){T=f/FPS;
  for(let s=0;s<2;s++){for(const c of Object.values(chars))c.step(dt);for(const p of Object.values(props))p.step(dt);stepParts(dt);updCam(dt)}
  // speech -> mouth
  for(const c of Object.values(chars))c.mouth=0;
- for(const sp of sim.speech){if(T>=sp.t&&T<sp.t+sp.n/FPS){const i=Math.floor((T-sp.t)*FPS);const v=sp.env[i]||0;if(sp.who&&chars[sp.who]){const c=chars[sp.who];c.mouth=Math.min(1,v*1.1);c.m.y=(c.m.y||0)+v*.02}}}
+ for(const sp of sim.speech){if(T>=sp.t&&T<sp.t+sp.n/FPS){const i=Math.floor((T-sp.t)*FPS);const v=sp.env[i]||0;if(sp.who&&chars[sp.who]&&!chars[sp.who].trk){const c=chars[sp.who];c.mouth=Math.min(1,v*1.1);c.m.y=(c.m.y||0)+v*.02}}}
  for(const c of Object.values(chars))if(c.mouth>0)c.m.mouth=Math.max(c.m.mouth||0,c.mouth)}
 // ---------- draw ----------
 function setL(p,tag){}

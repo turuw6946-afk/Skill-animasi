@@ -14,6 +14,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cowok  # noqa: E402
+
 ENVIRONMENTS = {"day", "sunset", "night", "candy", "snow"}
 MOODS = {"fun", "calm", "epic", "spooky"}
 HATS = {"none", "cap", "crown", "tuft", "antenna", "bow", "party", "cat", "bunny"}
@@ -115,9 +118,10 @@ def validate_story(data: Any) -> list[str]:
             errors.append(f"cast.{name}.hat tidak dikenal. Pilih: {', '.join(sorted(HATS))}.")
         if "face" in character and (not isinstance(character["face"], str) or character["face"] not in FACES):
             errors.append(f"cast.{name}.face tidak dikenal. Pilih: {', '.join(sorted(FACES))}.")
-        if "hair" in character and (not isinstance(character["hair"], str) or character["hair"] not in HAIR_STYLES):
+        errors.extend(cowok.validate_cast_entry(name, character))
+        if character.get("model") != "cowok" and "hair" in character and (not isinstance(character["hair"], str) or character["hair"] not in HAIR_STYLES):
             errors.append(f"cast.{name}.hair tidak dikenal. Pilih: {', '.join(sorted(HAIR_STYLES))}.")
-        if "hair_c" in character and not _color(character["hair_c"]):
+        if character.get("model") != "cowok" and "hair_c" in character and not _color(character["hair_c"]):
             errors.append(f"cast.{name}.hair_c harus warna hex seperti '#38231c'.")
         at = character.get("at", [0, 0])
         if not isinstance(at, list) or len(at) != 2 or not all(_number(v) for v in at):

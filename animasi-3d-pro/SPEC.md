@@ -79,6 +79,16 @@ Properti:
 
 `k` mendukung `ball`, `crate`, `tree`, `rock`, `house`, `cake`, `balloon`, `star`, `coin`, `flower`, `mushroom`, `gift`, `heart`, `sign`, `cloud`. Untuk `at`, gunakan `[x,z]` atau `[x,y,z]`. Posisi lantai yang nyaman biasanya `x=-3..3`, `z=-1..2`.
 
+### Model cowok (karakter laki-laki)
+
+Tambahkan `"model": "cowok"` pada karakter untuk memakai model 3D laki-laki (dari `assets/cowok.json`). Hanya renderer WebGL yang mendukungnya, dan itu otomatis dipilih.
+
+- `shirt`: warna baju. `pants`: warna celana. `pants_style`: `panjang` (default) atau `pendek` (celana pendek, betis tampak kulit). `shoes`: warna sepatu. `skin`: `terang`, `langsat`, `sawo`, `gelap`, atau `#RRGGBB`. `hair_c`: warna rambut.
+- Warna boleh nama (`merah`, `biru tua`, `hijau muda`, `jeans`, `khaki`, `hitam`, `putih`, `pink`, ...) atau hex `#RRGGBB`.
+- Mata berkedip sendiri secara acak (kadang dua kali, sering sesaat sebelum bicara). Mulut mengikuti suara per suku kata: terbuka, melebar, atau membulat, lalu menutup di antara kata.
+- `face`, `look`, `wave`, `nod`, `go`, `run`, dan aksi lain bekerja seperti karakter biasa. `hair` (gaya rambut) tidak berlaku; rambut sudah bagian model.
+- Contoh: `examples/cowok-demo.json`. Untuk mengganti model, jalankan `python3 scripts/build_character.py --fbx assets/source/GoreDoll.fbx --texture assets/source/newDoll.png`.
+
 ## Shot, dialog, aksi
 
 - `say`: teks narasi/dialog dalam bahasa yang didukung suara. Satu kalimat per shot memudahkan sinkronisasi. Durasi akhir mengikuti audio TTS aktual.

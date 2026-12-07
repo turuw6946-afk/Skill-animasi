@@ -37,3 +37,7 @@ Aplikasi Claude di Android tidak menjalankan Blender/FFmpeg/TTS lokal. Jika sesi
 ## Default aman
 
 Gunakan cerita, karakter, musik, dan desain orisinal; jangan meniru IP pihak lain. Isi `who` untuk dialog; profil tiap karakter dipilih otomatis dari suara yang tersedia dan bisa dioverride lewat `voices` (ini bukan voice cloning). `auto` memakai Edge, mencoba ElevenLabs lebih dulu hanya untuk ID `eleven:` dengan API key, lalu fallback ke eSpeak dan `silent`; ungkapkan jika hasil jatuh ke `silent`. Edge terbatas pada timbre Ardi/Gadis bawaan; eSpeak lebih sintetis dan hanya membedakan pitch/kecepatan. ElevenLabs memerlukan ID unik per karakter untuk timbre berbeda. Provider yang dipaksa tidak fallback. Edge/ElevenLabs mengirim naskah ke penyedia layanan; untuk teks privat pilih `--provider espeak` atau `silent`. Jangan pernah mencetak atau menyimpan API key di JSON.
+
+## Karakter cowok
+
+Untuk tokoh laki-laki pakai `"model": "cowok"` dengan `shirt`, `pants`, `pants_style` (`panjang`/`pendek`), `shoes`, `skin`, `hair_c`. Kedip dan gerak mulut saat bicara otomatis. Lihat SPEC.md bagian "Model cowok" dan `examples/cowok-demo.json`. Hanya WebGL.

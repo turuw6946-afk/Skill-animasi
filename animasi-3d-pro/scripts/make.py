@@ -23,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 SKILL_ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from validate_story import load_story, validate_story  # noqa: E402
+import cowok  # noqa: E402
 
 
 def parser_for_cli() -> argparse.ArgumentParser:
@@ -425,7 +426,12 @@ def main() -> int:
     timeline_path = output_dir / "timeline.json"
     sfx_path = output_dir / "sfx.json"
     blender_path = blender_binary()
-    renderer = args.renderer if args.renderer != "auto" else ("blender" if blender_path else "webgl")
+    has_cowok = cowok.uses_cowok(story["cast"])
+    # Model cowok (wajah berkedip + mulut bicara) hanya ada di renderer WebGL.
+    renderer = args.renderer if args.renderer != "auto" else ("blender" if blender_path and not has_cowok else "webgl")
+    if has_cowok and renderer == "blender":
+        print("GAGAL: model cowok belum didukung renderer Blender. Pakai --renderer webgl (default untuk cerita cowok).", file=sys.stderr)
+        return 2
     print(f"== {title} | {width}x{height} @{fps} fps | renderer: {renderer}")
 
     try:
@@ -586,12 +592,26 @@ def main() -> int:
                     }
                 )
         events.sort(key=lambda event: event["t"])
+        cast_spec = json.loads(json.dumps(story["cast"]))
+        faces: dict[str, Any] = {}
+        models: dict[str, Any] = {}
+        if cowok.uses_cowok(cast_spec):
+            asset = SKILL_ROOT / "assets" / "cowok.json"
+            if not asset.exists():
+                raise RuntimeError(f"Model cowok tidak ditemukan: {asset}")
+            models["cowok"] = json.loads(asset.read_text(encoding="utf-8"))
+            for config in cast_spec.values():
+                if config.get("model") == "cowok":
+                    config["outfit"] = cowok.resolve_outfit(config)
+            faces = cowok.build_face_tracks(cast_spec, speech, fps, total, title)
         spec = {
             "fps": fps,
             "w": width,
             "h": height,
             "env": story.get("env", "day"),
-            "cast": story["cast"],
+            "cast": cast_spec,
+            "models": models,
+            "faces": faces,
             "props": story.get("props", {}),
             "events": events,
             "speech": speech,

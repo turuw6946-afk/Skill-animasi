@@ -1,0 +1,16 @@
+{
+  "title": "Tiga Cowok di Taman",
+  "env": "day",
+  "mood": "fun",
+  "voice": "ardi",
+  "cast": {
+    "rafi": {"model": "cowok", "shirt": "merah", "pants": "jeans", "pants_style": "panjang", "at": [-1.8, 0.6], "hide": true},
+    "dimas": {"model": "cowok", "shirt": "kuning", "pants": "hitam", "pants_style": "pendek", "skin": "sawo", "hair_c": "hitam", "at": [0, 0], "hide": true},
+    "beni": {"model": "cowok", "shirt": "hijau tua", "pants": "khaki", "pants_style": "pendek", "skin": "langsat", "at": [1.8, 0.6], "hide": true}
+  },
+  "shots": [
+    {"say": "Halo semuanya, aku Rafi. Hari ini kita main di taman!", "cam": "wide +cut", "do": ["rafi pop", "dimas pop", "beni pop", "rafi wave", "rafi face happy"]},
+    {"say": "Aku Dimas, pakai celana pendek biar nggak kepanasan.", "cam": "med dimas", "do": ["dimas look cam", "dimas nod"]},
+    {"say": "Kalau aku pilih kaos hijau. Yuk lari bareng!", "cam": "two dimas beni", "do": ["beni go 2.4 -0.5 2", "dimas run -2 -0.5 2", "rafi laugh"]}
+  ]
+}
