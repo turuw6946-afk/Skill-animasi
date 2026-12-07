@@ -81,6 +81,8 @@ def _edge(text: str, voice: str, rate: str, pitch: str, mp3: str) -> list[dict[s
     words: list[dict[str, Any]] = []
 
     async def run() -> None:
+        # A retry restarts the stream from zero; drop boundaries from a failed attempt.
+        words.clear()
         try:
             communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, boundary="WordBoundary")
         except TypeError:
@@ -193,6 +195,13 @@ def fake_env(words: list[dict[str, Any]], fps: int, duration: float) -> list[flo
     return [round(float(value), 3) for value in values]
 
 
+def frame_env(samples: np.ndarray, words: list[dict[str, Any]], provider: str, fps: int) -> list[float]:
+    """Mouth envelope with one value per video frame at ``fps``."""
+    if provider == "silent":
+        return fake_env(words, fps, len(samples) / SR)
+    return envelope(samples, fps)
+
+
 def _provider_order(requested: str, voice: str) -> list[str]:
     if requested not in PROVIDERS:
         raise ValueError(f"Provider '{requested}' tidak dikenal; pilih {', '.join(sorted(PROVIDERS))}.")
@@ -247,9 +256,15 @@ def synth(
             cached = json.loads(Path(meta_path).read_text(encoding="utf-8"))
             used = cached.get("provider")
             if (requested == "auto" and used != "silent") or requested == used:
+                if cached.get("fps") != fps:
+                    # The mouth envelope is per frame. A cache made for another fps
+                    # (e.g. a --draft run at 24) would desync lips in the final render.
+                    cached["env"] = frame_env(_load(wav_path), cached["words"], used, fps)
+                    cached["fps"] = fps
+                    Path(meta_path).write_text(json.dumps(cached, ensure_ascii=False, allow_nan=False), encoding="utf-8")
                 cached["wav"] = wav_path
                 return cached
-        except (OSError, json.JSONDecodeError):
+        except (OSError, json.JSONDecodeError, KeyError, ValueError):
             pass
 
     errors: list[str] = []
@@ -329,11 +344,12 @@ def synth(
             for word in words
             if str(word.get("w", "")).strip()
         ]
-    env = envelope(samples, fps) if used_provider != "silent" else fake_env(words, fps, duration)
+    env = frame_env(samples, words, used_provider, fps)
     metadata = {
         "dur": round(duration, 4),
         "words": [{"w": word["w"], "t0": round(word["t0"], 3), "t1": round(word["t1"], 3)} for word in words],
         "env": env,
+        "fps": fps,
         "provider": used_provider,
         "requested_provider": requested,
     }

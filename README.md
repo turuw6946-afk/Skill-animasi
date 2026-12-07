@@ -15,7 +15,10 @@ Claude Free di Android tidak bisa menjalankan Blender, FFmpeg, atau TTS di ponse
 ## Bangun ulang ZIP
 
 ```bash
-python3 build_skill.py
+python3 build_skill.py          # bangun animasi-3d-pro.zip dan animasi-3d-pro.skill
+python3 build_skill.py --check  # periksa apakah arsip masih sesuai dengan sumber
 ```
+
+Setiap mengubah isi `animasi-3d-pro/`, bangun ulang arsip sebelum commit. GitHub Actions (`.github/workflows/tests.yml`) menjalankan tes dan gagal bila arsip usang.
 
 Paket tidak memuat Blender, FFmpeg, file MP4 hasil render, atau cache; perangkat render dipasang terpisah.

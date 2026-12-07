@@ -74,6 +74,17 @@ Opsi singkat:
 
 Gunakan `--help` untuk opsi durasi, TTS, dan render. Blender memakai frame JPEG sementara; pastikan ruang disk cukup, khususnya untuk video panjang.
 
+Di Windows, ganti `.venv/bin/python` dengan `.venv\Scripts\python.exe` pada semua perintah di atas. Cache suara disimpan per kalimat di `out/<slug>/tts/` dan aman dipakai ulang antara `--draft` dan render final; pakai `--force-tts` bila ingin membuat ulang semua suara.
+
+## Jalankan tes
+
+```bash
+python3 -m pip install numpy pytest
+python3 -m pytest tests
+```
+
+Tes tidak membutuhkan Blender, FFmpeg, atau internet.
+
 ## Token, suara, dan privasi
 
 Mode hemat token: satu cerita pendek, satu JSON, satu validasi, satu render, jawaban akhir ringkas. Hindari meminta Claude mengulang kode engine besar.

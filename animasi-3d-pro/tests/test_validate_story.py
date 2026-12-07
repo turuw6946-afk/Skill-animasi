@@ -67,6 +67,12 @@ class ValidateStoryTests(unittest.TestCase):
         errors = validate_story(story)
         self.assertTrue(any("maksimum 120 detik" in error for error in errors))
 
+    def test_name_shared_by_character_and_prop_is_reported(self):
+        story = copy.deepcopy(self.example)
+        story["props"]["bobi"] = {"k": "ball"}
+        errors = validate_story(story)
+        self.assertTrue(any("'bobi' dipakai oleh karakter (cast) dan properti (props)" in error for error in errors))
+
     def test_non_object_root_is_rejected(self):
         self.assertTrue(validate_story(["not a story"]))
 

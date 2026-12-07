@@ -170,6 +170,11 @@ def validate_story(data: Any) -> list[str]:
     if not isinstance(pitch, str) or not re.fullmatch(r"[+-]\d{1,4}Hz", pitch):
         errors.append("'pitch' harus format seperti '+0Hz' atau '-5Hz'.")
 
+    # make.py resolves a subject as a character first, so a prop with the same
+    # name would be silently unreachable from "do" actions.
+    for name in sorted(set(cast) & set(props)):
+        errors.append(f"Nama '{name}' dipakai oleh karakter (cast) dan properti (props); gunakan nama berbeda.")
+
     known = set(cast) | set(props)
     shots = data.get("shots")
     if not isinstance(shots, list) or not shots:
@@ -198,7 +203,7 @@ def validate_story(data: Any) -> list[str]:
             if not isinstance(shot["cam"], str):
                 errors.append(f"{where}.cam harus berupa teks kamera.")
             else:
-                _camera(shot["cam"].replace("+cut", "+cut"), known, f"{where}.cam", errors)
+                _camera(shot["cam"], known, f"{where}.cam", errors)
         if "dur" in shot and (not _number(shot["dur"]) or shot["dur"] < 0):
             errors.append(f"{where}.dur harus angka nol atau lebih.")
         specified = shot.get("dur", 2.0 if not say else 0.0)

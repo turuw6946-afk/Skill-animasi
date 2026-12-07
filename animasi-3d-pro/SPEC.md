@@ -41,10 +41,11 @@
 | `narrator` | nama karakter dari `cast` | Opsional; karakter default yang bicara dan mulutnya bergerak. |
 | `rate` / `pitch` | `+4%`, `-5%`, `+0Hz` | Pengaturan TTS Edge; default `+4%` / `+0Hz`. |
 | `fps` | integer 12–60 | `30`; `--draft` memaksa 24. |
-| Durasi | maksimal 120 detik | Validator memperkirakan durasi; renderer menolak total hasil TTS di atas 2 menit. |
 | `cast` | object karakter | Wajib, sedikitnya satu. |
-| `props` | object properti | Opsional. |
-| `shots` | array shot | Wajib. Satu shot biasanya satu kalimat/aksi. |
+| `props` | object properti | Opsional. Nama tidak boleh sama dengan nama karakter. |
+| `shots` | array shot | Wajib. Satu shot biasanya satu kalimat/aksi. Maksimal 120 shot. |
+
+Total durasi video maksimal 120 detik. Validator hanya memperkirakannya; renderer menolak hasil TTS yang melebihi 2 menit.
 
 ### Suara otomatis per karakter
 
@@ -82,7 +83,7 @@ Properti:
 
 - `say`: teks narasi/dialog dalam bahasa yang didukung suara. Satu kalimat per shot memudahkan sinkronisasi. Durasi akhir mengikuti audio TTS aktual.
 - `who`: karakter yang bicara pada shot tersebut; override `narrator` dan menggerakkan mulut. TTS memakai `voices[who]` bila ada, jika tidak memilih profil otomatis karakter.
-- `cam`: kamera awal shot; kamera pertama otomatis cut.
+- `cam`: kamera awal shot; kamera pertama otomatis cut. Shot tanpa `cam` kembali ke `wide`, jadi tulis `cam` lagi bila ingin mempertahankan sudut sebelumnya.
 - `dur`: durasi minimum shot dalam detik. Untuk shot tanpa `say`, default dua detik.
 - `do`: array perintah aksi, biasanya satu atau dua aksi utama.
 

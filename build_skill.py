@@ -2,7 +2,9 @@
 """Build Claude-uploadable ZIP and backward-compatible .skill archive."""
 from __future__ import annotations
 
+import argparse
 import stat
+import sys
 import zipfile
 from pathlib import Path
 
@@ -42,12 +44,37 @@ def build_archive(destination: Path, files: list[Path]) -> None:
             archive.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
 
 
-def main() -> int:
+def archive_is_current(destination: Path, files: list[Path]) -> bool:
+    """True when the archive holds exactly the current source files.
+
+    Contents are compared, not bytes: compressed bytes differ between Python/zlib
+    versions even when every file is identical.
+    """
+    if not destination.is_file():
+        return False
+    expected = {f"animasi-3d-pro/{path.relative_to(SKILL_DIR).as_posix()}": path.read_bytes() for path in files}
+    with zipfile.ZipFile(destination) as archive:
+        if set(archive.namelist()) != set(expected):
+            return False
+        return all(archive.read(name) == data for name, data in expected.items())
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Bangun ZIP Claude dan arsip .skill dari animasi-3d-pro/.")
+    parser.add_argument("--check", action="store_true", help="hanya periksa apakah arsip sesuai dengan sumber; keluar 1 bila usang")
+    options = parser.parse_args(argv)
     if not (SKILL_DIR / "SKILL.md").is_file():
         raise SystemExit(f"SKILL.md tidak ditemukan di {SKILL_DIR}")
     files = included_files()
     if not files:
         raise SystemExit("Tidak ada file skill untuk dikemas.")
+    if options.check:
+        stale = [destination.name for destination in ARCHIVES if not archive_is_current(destination, files)]
+        if stale:
+            print(f"Arsip usang: {', '.join(stale)}. Jalankan: python3 build_skill.py", file=sys.stderr)
+            return 1
+        print("Arsip sesuai dengan sumber.")
+        return 0
     for destination in ARCHIVES:
         build_archive(destination, files)
         print(f"Dibuat: {destination.name} ({destination.stat().st_size:,} byte, {len(files)} file)")

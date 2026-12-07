@@ -55,7 +55,7 @@ if [[ "$INSTALL_WEBGL" != "0" ]]; then
 fi
 
 if [[ -n "$BLENDER" ]]; then
-  "$BLENDER" --background --python scripts/blender_render.py -- --doctor
+  "$BLENDER" --background --factory-startup --python scripts/blender_render.py -- --doctor
 elif [[ "$INSTALL_WEBGL" != "0" ]]; then
   node scripts/render.mjs --doctor
 else

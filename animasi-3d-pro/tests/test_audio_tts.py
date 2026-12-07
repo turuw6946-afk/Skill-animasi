@@ -1,6 +1,7 @@
 import math
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -77,6 +78,39 @@ class AudioAndTtsTests(unittest.TestCase):
                 ["eleven", "edge", "espeak", "silent"],
             )
             self.assertEqual(tts._provider_order("edge", "eleven:voice-a"), ["edge"])
+
+    def test_cached_line_rebuilds_mouth_envelope_when_fps_changes(self):
+        text = "Halo dunia ini tes cache."
+        with tempfile.TemporaryDirectory() as directory:
+            draft = tts.synth(text, "ardi", directory, 24, provider="silent")
+            final = tts.synth(text, "ardi", directory, 30, provider="silent")
+            seconds = len(tts._load(final["wav"])) / tts.SR
+            self.assertEqual(len(draft["env"]), math.ceil(seconds * 24))
+            self.assertEqual(len(final["env"]), math.ceil(seconds * 30))
+            self.assertEqual(final["fps"], 30)
+            # A second 30 fps run reuses the refreshed cache unchanged.
+            self.assertEqual(tts.synth(text, "ardi", directory, 30, provider="silent")["env"], final["env"])
+
+    def test_edge_retry_does_not_duplicate_word_boundaries(self):
+        attempts = {"count": 0}
+
+        class FakeCommunicate:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def stream(self):
+                attempts["count"] += 1
+                yield {"type": "WordBoundary", "offset": 0, "duration": 5_000_000, "text": "Halo"}
+                if attempts["count"] == 1:
+                    raise RuntimeError("koneksi putus")
+                yield {"type": "audio", "data": b"x"}
+                yield {"type": "WordBoundary", "offset": 5_000_000, "duration": 5_000_000, "text": "dunia"}
+
+        fake_module = types.SimpleNamespace(Communicate=FakeCommunicate)
+        with tempfile.TemporaryDirectory() as directory, patch.dict(sys.modules, {"edge_tts": fake_module}):
+            words = tts._edge("Halo dunia", "id-ID-ArdiNeural", "+0%", "+0Hz", str(Path(directory) / "x.mp3"))
+        self.assertEqual(attempts["count"], 2)
+        self.assertEqual([word["w"] for word in words], ["Halo", "dunia"])
 
 
 if __name__ == "__main__":

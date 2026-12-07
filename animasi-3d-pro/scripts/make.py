@@ -670,7 +670,15 @@ def main() -> int:
         if not args.no_clean:
             print(f"Versi tanpa teks: {clean_video}")
         return 0
-    except (RuntimeError, subprocess.CalledProcessError, OSError, ValueError, KeyError, ImportError) as exc:
+    except ImportError as exc:
+        missing = exc.name or str(exc)
+        print(
+            f"\nGAGAL: paket Python '{missing}' belum terpasang. "
+            "Jalankan setup.sh / setup.ps1, atau: python3 -m pip install -r requirements.txt",
+            file=sys.stderr,
+        )
+        return 1
+    except (RuntimeError, subprocess.CalledProcessError, OSError, ValueError, KeyError) as exc:
         print(f"\nGAGAL: {exc}", file=sys.stderr)
         return 1
 
