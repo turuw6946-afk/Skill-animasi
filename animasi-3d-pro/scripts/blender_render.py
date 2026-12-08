@@ -28,6 +28,12 @@ ENV = {
     "candy": {"sky": "#ffb8df", "ground": "#91dfbc", "ground2": "#c6efb5", "sun": "#fff0f4", "sun_strength": 2.2},
     "snow": {"sky": "#9bc4ee", "ground": "#e6f1ff", "ground2": "#ffffff", "sun": "#fff8eb", "sun_strength": 2.1},
     "gorebox": {"sky": "#b6c3d1", "ground": "#a9acae", "ground2": "#8f9396", "sun": "#f4f6f8", "sun_strength": 2.2},
+    "gorebox_void": {"sky": "#c4d0dc", "ground": "#9a9ea2", "ground2": "#8a8e92", "sun": "#f4f6f8", "sun_strength": 2.2},
+    "gorebox_plains": {"sky": "#8cc4f4", "ground": "#6fbf4a", "ground2": "#5fae3f", "sun": "#f4f6f8", "sun_strength": 2.2},
+    "gorebox_desert": {"sky": "#9ccbf2", "ground": "#e0c07a", "ground2": "#d3b268", "sun": "#f4f6f8", "sun_strength": 2.2},
+    "gorebox_snow": {"sky": "#b9d2ec", "ground": "#f1f5fa", "ground2": "#dfe8f2", "sun": "#f4f6f8", "sun_strength": 2.2},
+    "gorebox_dock": {"sky": "#a8c8e4", "ground": "#3f7fa6", "ground2": "#37739a", "sun": "#f4f6f8", "sun_strength": 2.2},
+    "gorebox_pillars": {"sky": "#a89cb4", "ground": "#8b8590", "ground2": "#7a747f", "sun": "#f4f6f8", "sun_strength": 2.2},
 }
 
 

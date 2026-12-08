@@ -32,7 +32,7 @@
 | Kunci | Nilai | Default / catatan |
 |---|---|---|
 | `title` | string | Wajib; dipakai untuk judul dan nama folder output. |
-| `env` | `day`, `sunset`, `night`, `candy`, `snow`, `gorebox` (arena sandbox abu-abu: tembok beton, peti kayu, tong, ramp, garis lantai; hanya WebGL penuh) | `day`. |
+| `env` | `day`, `sunset`, `night`, `candy`, `snow`, `gorebox` (arena sandbox abu-abu: tembok beton, peti kayu, tong, ramp, garis lantai), `gorebox_void` (lantai grid kosong), `gorebox_plains` (padang rumput), `gorebox_desert`, `gorebox_snow`, `gorebox_dock` (dermaga di atas air), `gorebox_pillars` (pilar-pilar); semua gaya GoreBox, properti penuh hanya di WebGL | `day`. |
 | `mood` | `fun`, `calm`, `epic`, `spooky` | `fun`; memilih skor musik prosedural. |
 | `caption_style` | `classic`, `mascot` | `classic`; `mascot` memakai caption putih tebal huruf kapital, outline hitam kuat, dan label nama pembicara. |
 | `font` | nama font terpasang | `Arial`, atau `Impact` untuk `mascot`; pilih font yang tersedia di mesin render. |
