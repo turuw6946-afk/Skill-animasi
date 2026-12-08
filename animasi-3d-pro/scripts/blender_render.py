@@ -27,6 +27,7 @@ ENV = {
     "night": {"sky": "#172247", "ground": "#315a60", "ground2": "#527c7b", "sun": "#adc5ff", "sun_strength": 1.0},
     "candy": {"sky": "#ffb8df", "ground": "#91dfbc", "ground2": "#c6efb5", "sun": "#fff0f4", "sun_strength": 2.2},
     "snow": {"sky": "#9bc4ee", "ground": "#e6f1ff", "ground2": "#ffffff", "sun": "#fff8eb", "sun_strength": 2.1},
+    "gorebox": {"sky": "#b6c3d1", "ground": "#a9acae", "ground2": "#8f9396", "sun": "#f4f6f8", "sun_strength": 2.2},
 }
 
 

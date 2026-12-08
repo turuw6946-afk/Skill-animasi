@@ -88,6 +88,7 @@ const ENV={
  sunset:{zen:'#5b4fc9',hor:'#ff9f7a',g1:'#7fb64a',g2:'#659a3e',sun:'#ffb98a',si:2.1,dir:[-.75,.4,.5],sky:'#c9a2e0',gr:'#7a5f8a',ai:.6,fog:.007,tree:'#4f9b4a',stars:0},
  night:{zen:'#070b2e',hor:'#2d3c8c',g1:'#2e6e5c',g2:'#25594d',sun:'#a8c0ff',si:1.25,dir:[-.4,.75,.5],sky:'#6a7fe0',gr:'#1f3a40',ai:.55,fog:.008,tree:'#1f6a5a',stars:1.2},
  candy:{zen:'#ff8fdc',hor:'#fff2c2',g1:'#a8f0c8',g2:'#8fe0b4',sun:'#fff0f6',si:2.4,dir:[.5,.8,.45],sky:'#ffd0f0',gr:'#d8a0c8',ai:.7,fog:.006,tree:'#ff9ecb',stars:0},
+ gorebox:{zen:'#7d8fa3',hor:'#c9d3dc',g1:'#80858a',g2:'#6e7378',sun:'#f4f6f8',si:2.1,dir:[.45,.85,.3],sky:'#b6c3d1',gr:'#6b7076',ai:.62,fog:.005,tree:'#8a8d90',stars:0,arena:1},
  snow:{zen:'#7fb0e6',hor:'#edf5ff',g1:'#f6faff',g2:'#dfe9f6',sun:'#fff8ee',si:2.3,dir:[.5,.7,.5],sky:'#c4dcff',gr:'#a4b6d4',ai:.7,fog:.008,tree:'#3f8f6a',stars:0}};
 // ---------- scene state ----------
 const MAT={clay:[40,.28,.35,0],shiny:[110,.7,.45,0],matte:[12,.06,.22,0],glow:[1,0,0,.95],soft:[20,.12,.5,0],wall:[24,.08,.35,.22]};
@@ -370,6 +371,7 @@ function setup(spec){SPEC=spec;FPS=spec.fps||30;W=spec.w;H=spec.h;cv.width=W;cv.
  evs=(spec.events||[]).slice().sort((a,b)=>a.t-b.t);
  buildDecor(e);sim.speech=spec.speech||[];cam.shot=null}
 function buildDecor(e){statics=[];_s=11;const tc=hex(e.tree);
+ if(e.arena){buildArena();return}
  const add=(k,x,z,s,c,ry=0)=>{const P=PK[k](c);for(const q of P){const col=hex(q[7]);const mm=trs(q[1]*s,q[2]*s,q[3]*s,q[10]||0,q[11]||0,q[9]||0,q[4]*s,q[5]*s,q[6]*s);statics.push({mesh:M[q[0]],M:mul(trs(x,0,z,0,ry,0,1,1,1),mm),col:(k==='tree'&&q[0]==='sph')?tc:col,mat:MAT[q[8]],cast:true})}};
  const taken=Object.values(SPEC.props||{}).map(p=>p.at||[0,0]);
  for(let i=0;i<26;i++){const a=rnd()*6.283,r=9+rnd()*20;const x=Math.sin(a)*r*1.1,z=-Math.abs(Math.cos(a))*r*.9-5+rnd()*2;const t=rnd();
@@ -380,6 +382,31 @@ function buildDecor(e){statics=[];_s=11;const tc=hex(e.tree);
  for(let i=0;i<9;i++){const a=-1.3+i*.33,r=70+rnd()*20;statics.push({mesh:M.sph,M:trs(Math.sin(a)*r,-2,-Math.cos(a)*r,0,0,0,18+rnd()*14,8+rnd()*8,14),col:mix3(hc,hex(e.hor),i%2*.2),mat:MAT.matte,cast:false})}
  const cloudParts=[[0,0,0,.9,.45,.65],[.75,-.08,0,.7,.38,.55],[-.75,-.04,0,.68,.37,.54],[0,.18,0,.58,.36,.52]];
  for(let i=0;i<9;i++){const a=-1.5+rnd()*3,r=50+rnd()*30;for(const q of cloudParts){statics.push({mesh:M.sph,M:trs(Math.sin(a)*r+q[0]*5,14+rnd()*3+q[1]*5,-Math.cos(a)*r+q[2]*5,0,0,0,q[3]*5,q[4]*5,q[5]*5),col:mix3(hex('#ffffff'),E.hor,.15),mat:[20,.1,.5,.45],cast:false})}}}
+// Sandbox arena (GoreBox-style): flat concrete test map, grey walls, crates, barrels, ramps, platforms. No trees or clouds.
+function buildArena(){
+ const B=(x,y,z,sx,sy,sz,c,mat,ry=0,cast=true)=>statics.push({mesh:M.box,M:trs(x,y+sy,z,0,ry,0,sx,sy,sz),col:hex(c),mat:MAT[mat||'matte'],cast});
+ const Cy=(x,y,z,r,h,c,mat)=>statics.push({mesh:M.cyl,M:trs(x,y+h,z,0,0,0,r,h,r),col:hex(c),mat:MAT[mat||'matte'],cast:true});
+ const wall='#9aa0a6',trim='#6f757b',yellow='#e8b923',wood='#b8874f',woodD='#8a6034';
+ // perimeter wall with a dark base strip and a hazard-yellow top line
+ for(const[x,z,sx,sz]of[[0,-24,26,.8],[-26,-4,.8,20],[26,-4,.8,20]]){B(x,0,z,sx,2.4,sz,wall);B(x,0,z,sx+.08,.35,sz+.08,trim);B(x,4.55,z,sx+.06,.12,sz+.06,yellow)}
+ // far wall panels
+ for(let i=-6;i<=6;i++)B(i*4,0,-23.5,.06,2.2,.1,trim);
+ // wooden crates (some stacked)
+ const crate=(x,y,z,s,ry)=>{B(x,y,z,s,s,s,wood,'soft',ry);B(x,y,z,s*1.03,s*.12,s*1.03,woodD,'soft',ry);B(x,y+s*1.88,z,s*1.03,s*.12,s*1.03,woodD,'soft',ry)};
+ crate(-7,0,-8,.9,.3);crate(-5.6,0,-8.6,.7,-.2);crate(-6.4,1.8,-8.2,.6,.5);crate(8,0,-9,1,.1);crate(9.6,0,-8.2,.75,.4);crate(5.5,0,-12,.8,-.3);crate(-11,0,-12,1.1,.2);
+ // barrels (red, blue, yellow)
+ [[-3.2,-7.5,'#c0392b'],[-2.3,-8.2,'#c0392b'],[3.4,-8,'#2f6fb5'],[11,-6,'#e8b923'],[-9.6,-5.2,'#2f6fb5'],[2.1,-13,'#c0392b']].forEach(([x,z,c])=>{Cy(x,0,z,.42,.58,c,'shiny');Cy(x,.55,z,.435,.04,'#222','matte');Cy(x,1.0,z,.435,.04,'#222','matte')});
+ // concrete blocks, ramp and raised platform to climb on
+ B(0,0,-14,3.2,.6,1.8,'#8b9096');B(0,1.2,-14,2.2,.6,1.3,'#80858a');
+ B(-14,0,-6,2,.45,3,'#858a8f');B(14,0,-4,2.6,.8,2,'#858a8f');
+ statics.push({mesh:M.box,M:trs(-9,.6,2,0,0,.28,3.4,.12,2),col:hex('#7b8187'),mat:MAT.matte,cast:true});
+ B(-12.4,0,2,.9,.6,2,'#6f757b');
+ // painted floor markings: lane lines and a target circle
+ for(let i=-3;i<=3;i++)statics.push({mesh:M.box,M:trs(i*3.2,.012,1.5,0,0,0,.05,.004,9),col:hex('#d9dde0'),mat:MAT.matte,cast:false});
+ for(let i=0;i<28;i++){const a=i/28*6.283;statics.push({mesh:M.box,M:trs(Math.sin(a)*3.4,.013,Math.cos(a)*3.4-2,0,a,0,.5,.004,.09),col:hex(yellow),mat:MAT.matte,cast:false})}
+ // light poles
+ for(const x of[-15,15]){Cy(x,0,-16,.12,3.2,'#555b61','matte');B(x,6.3,-16,.5,.12,.35,'#f3f3d0','glow')}
+}
 // ---------- sim ----------
 function sim(f){T=f/FPS;
  while(evI<evs.length&&evs[evI].t<=T+1e-6){const ev=evs[evI++];if(ev.cam){cam.shot={cam:ev.cam,t:ev.t,len:ev.len,cut:ev.cut,did:0};}else doEv(ev)}

@@ -17,7 +17,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cowok  # noqa: E402
 
-ENVIRONMENTS = {"day", "sunset", "night", "candy", "snow"}
+ENVIRONMENTS = {"day", "sunset", "night", "candy", "snow", "gorebox"}
 MOODS = {"fun", "calm", "epic", "spooky"}
 HATS = {"none", "cap", "crown", "tuft", "antenna", "bow", "party", "cat", "bunny"}
 HAIR_STYLES = {"swoop", "spiky", "side", "crop"}
