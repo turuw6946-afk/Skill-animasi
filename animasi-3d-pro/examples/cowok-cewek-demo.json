@@ -1,0 +1,64 @@
+{
+ "title": "Cowok dan Cewek di Arena",
+ "env": "gorebox",
+ "mood": "fun",
+ "voice": "ardi",
+ "cast": {
+  "rafi": {
+   "model": "cowok",
+   "shirt": "merah",
+   "pants": "jeans",
+   "at": [
+    -1.6,
+    0.6
+   ],
+   "hide": true
+  },
+  "sinta": {
+   "model": "cewek",
+   "shirt": "pink",
+   "pants": "hitam",
+   "hair_c": "hitam",
+   "sleeves": "pendek",
+   "at": [
+    0,
+    0
+   ],
+   "hide": true
+  },
+  "dina": {
+   "model": "cewek",
+   "shirt": "biru muda",
+   "pants": "khaki",
+   "pants_style": "pendek",
+   "skin": "sawo",
+   "at": [
+    1.6,
+    0.6
+   ],
+   "hide": true
+  }
+ },
+ "shots": [
+  {
+   "say": "Halo, aku Sinta. Ini teman-temanku, Rafi dan Dina!",
+   "cam": "wide +cut",
+   "do": [
+    "rafi pop",
+    "sinta pop",
+    "dina pop",
+    "sinta wave",
+    "sinta face happy"
+   ]
+  },
+  {
+   "say": "Yuk kita lari keliling arena bareng-bareng!",
+   "cam": "wide",
+   "do": [
+    "sinta run -2 -0.5 2",
+    "dina run 2.4 -0.5 2",
+    "rafi go 0 -1.5 2"
+   ]
+  }
+ ]
+}

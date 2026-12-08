@@ -596,12 +596,13 @@ def main() -> int:
         faces: dict[str, Any] = {}
         models: dict[str, Any] = {}
         if cowok.uses_cowok(cast_spec):
-            asset = SKILL_ROOT / "assets" / "cowok.json"
-            if not asset.exists():
-                raise RuntimeError(f"Model cowok tidak ditemukan: {asset}")
-            models["cowok"] = json.loads(asset.read_text(encoding="utf-8"))
+            for model in sorted(cowok.doll_models(cast_spec)):
+                asset = SKILL_ROOT / "assets" / f"{model}.json"
+                if not asset.exists():
+                    raise RuntimeError(f"Model {model} tidak ditemukan: {asset}")
+                models[model] = json.loads(asset.read_text(encoding="utf-8"))
             for config in cast_spec.values():
-                if config.get("model") == "cowok":
+                if config.get("model") in cowok.DOLL_MODELS:
                     config["outfit"] = cowok.resolve_outfit(config)
             faces = cowok.build_face_tracks(cast_spec, speech, fps, total, title)
         spec = {

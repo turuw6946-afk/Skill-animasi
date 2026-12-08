@@ -79,14 +79,16 @@ Properti:
 
 `k` mendukung `ball`, `crate`, `tree`, `rock`, `house`, `cake`, `balloon`, `star`, `coin`, `flower`, `mushroom`, `gift`, `heart`, `sign`, `cloud`. Untuk `at`, gunakan `[x,z]` atau `[x,y,z]`. Posisi lantai yang nyaman biasanya `x=-3..3`, `z=-1..2`.
 
-### Model cowok (karakter laki-laki)
+### Model cowok dan cewek (karakter 3D)
 
-Tambahkan `"model": "cowok"` pada karakter untuk memakai model 3D laki-laki (dari `assets/cowok.json`). Hanya renderer WebGL yang mendukungnya, dan itu otomatis dipilih.
+Tambahkan `"model": "cowok"` (laki-laki, `assets/cowok.json`) atau `"model": "cewek"` (perempuan, `assets/cewek.json`) pada karakter. Hanya renderer WebGL yang mendukungnya, dan itu otomatis dipilih.
 
 - `shirt`: warna baju. `pants`: warna celana. `pants_style`: `panjang` (default) atau `pendek` (celana pendek, betis tampak kulit). `shoes`: warna sepatu. `skin`: `terang`, `langsat`, `sawo`, `gelap`, atau `#RRGGBB`. `hair_c`: warna rambut.
+- Khusus cewek: `sleeves`: `panjang` (default) atau `pendek`. Cewek punya siku dan lutut yang menekuk saat jalan. Contoh: `examples/cowok-cewek-demo.json`; model dibuat ulang dengan `python3 scripts/build_prisma.py --proj assets/source/Female.proj`.
 - Warna boleh nama (`merah`, `biru tua`, `hijau muda`, `jeans`, `khaki`, `hitam`, `putih`, `pink`, ...) atau hex `#RRGGBB`.
 - Mata berkedip sendiri secara acak (kadang dua kali, sering sesaat sebelum bicara). Mulut mengikuti suara per suku kata: terbuka, melebar, atau membulat, lalu menutup di antara kata.
 - `face`, `look`, `wave`, `nod`, `go`, `run`, dan aksi lain bekerja seperti karakter biasa. `hair` (gaya rambut) tidak berlaku; rambut sudah bagian model.
+- Gerak halus: sendi bergerak lewat pegas (tidak patah), badan atas berputar berlawanan dengan pinggul saat jalan, napas dan geser berat badan saat diam, kepala menoleh dengan jeda kecil.
 - Contoh: `examples/cowok-demo.json`. Untuk mengganti model, jalankan `python3 scripts/build_character.py --fbx assets/source/GoreDoll.fbx --texture assets/source/newDoll.png`.
 
 ## Shot, dialog, aksi

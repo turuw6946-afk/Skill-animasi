@@ -11,7 +11,8 @@ import re
 import zlib
 from typing import Any
 
-MODELS = {"chibi", "cowok"}
+MODELS = {"chibi", "cowok", "cewek"}
+DOLL_MODELS = ("cowok", "cewek")
 PANTS_STYLES = {"panjang": False, "long": False, "pendek": True, "short": True, "shorts": True}
 
 # Indonesian names first; common English names work too.
@@ -48,6 +49,12 @@ DEFAULTS = {
     "shirt": "#9e9e9e", "pants": "#444444", "shoes": "#51341f",
     "skin": "#ffdaba", "hair": "#63421f",
 }
+# The female model as supplied (grey long-sleeved top, blue trousers, black shoes, brown hair).
+DEFAULTS_BY_MODEL = {
+    "cowok": DEFAULTS,
+    "cewek": {"shirt": "#595959", "pants": "#47527b", "shoes": "#131313", "skin": "#ffcea3", "hair": "#634224"},
+}
+SLEEVE_STYLES = {"panjang": False, "long": False, "pendek": True, "short": True}
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
@@ -73,13 +80,16 @@ def resolve_outfit(config: dict[str, Any]) -> dict[str, Any]:
         return resolve_color(config.get(field), extra) or default
 
     style = config.get("pants_style", "panjang")
+    sleeve = config.get("sleeves", "panjang" if config.get("model") == "cewek" else "pendek")
+    defaults = DEFAULTS_BY_MODEL.get(config.get("model", "cowok"), DEFAULTS)
     return {
-        "shirt": pick("shirt", DEFAULTS["shirt"]),
-        "pants": pick("pants", DEFAULTS["pants"]),
-        "shoes": pick("shoes", DEFAULTS["shoes"]),
-        "skin": pick("skin", DEFAULTS["skin"], SKIN_TONES),
-        "hair": pick("hair_c", DEFAULTS["hair"]),
+        "shirt": pick("shirt", defaults["shirt"]),
+        "pants": pick("pants", defaults["pants"]),
+        "shoes": pick("shoes", defaults["shoes"]),
+        "skin": pick("skin", defaults["skin"], SKIN_TONES),
+        "hair": pick("hair_c", defaults["hair"]),
         "shorts": bool(PANTS_STYLES.get(_key(style) if isinstance(style, str) else "", False)),
+        "short_sleeve": bool(SLEEVE_STYLES.get(_key(sleeve) if isinstance(sleeve, str) else "", False)),
     }
 
 
@@ -90,11 +100,13 @@ def validate_cast_entry(name: str, config: dict[str, Any]) -> list[str]:
     if not isinstance(model, str) or model not in MODELS:
         errors.append(f"cast.{name}.model tidak dikenal. Pilih: {', '.join(sorted(MODELS))}.")
         return errors
-    if model != "cowok":
-        for field in ("shirt", "pants", "pants_style", "shoes", "skin"):
+    if model not in DOLL_MODELS:
+        for field in ("shirt", "pants", "pants_style", "shoes", "skin", "sleeves"):
             if field in config:
-                errors.append(f"cast.{name}.{field} hanya berlaku untuk \"model\": \"cowok\".")
+                errors.append(f"cast.{name}.{field} hanya berlaku untuk \"model\": \"cowok\" atau \"cewek\".")
         return errors
+    if "sleeves" in config and (not isinstance(config["sleeves"], str) or _key(config["sleeves"]) not in SLEEVE_STYLES):
+        errors.append(f"cast.{name}.sleeves harus 'panjang' atau 'pendek'.")
     for field in ("shirt", "pants", "shoes"):
         if field in config and resolve_color(config[field]) is None:
             errors.append(f"cast.{name}.{field} bukan warna yang dikenal. Pakai nama seperti 'merah', 'biru tua', 'jeans', atau hex '#RRGGBB'.")
@@ -107,7 +119,7 @@ def validate_cast_entry(name: str, config: dict[str, Any]) -> list[str]:
         if not isinstance(style, str) or _key(style) not in PANTS_STYLES:
             errors.append(f"cast.{name}.pants_style harus 'panjang' atau 'pendek'.")
     if "hair" in config:
-        errors.append(f"cast.{name}.hair (gaya rambut) tidak berlaku untuk model cowok; rambutnya sudah ada di model. Atur warnanya dengan hair_c.")
+        errors.append(f"cast.{name}.hair (gaya rambut) tidak berlaku untuk model cowok/cewek; rambutnya sudah ada di model. Atur warnanya dengan hair_c.")
     return errors
 
 
@@ -194,7 +206,7 @@ def build_face_tracks(
     frames = int(round(duration * fps)) + 1
     tracks: dict[str, dict[str, list[float]]] = {}
     for name, config in cast.items():
-        if not isinstance(config, dict) or config.get("model") != "cowok":
+        if not isinstance(config, dict) or config.get("model") not in DOLL_MODELS:
             continue
         seed = zlib.crc32(f"{title}:{name}".encode("utf-8"))
         lines = [line for line in speech if line.get("who") == name and line.get("env")]
@@ -215,5 +227,10 @@ def build_face_tracks(
     return tracks
 
 
+def doll_models(cast: dict[str, Any]) -> set[str]:
+    """Names of the 3D doll models (cowok, cewek) used by the cast."""
+    return {c["model"] for c in cast.values() if isinstance(c, dict) and c.get("model") in DOLL_MODELS}
+
+
 def uses_cowok(cast: dict[str, Any]) -> bool:
-    return any(isinstance(config, dict) and config.get("model") == "cowok" for config in cast.values())
+    return bool(doll_models(cast))

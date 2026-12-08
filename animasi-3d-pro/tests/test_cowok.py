@@ -65,6 +65,21 @@ class AssetAndStoryTests(unittest.TestCase):
                 self.assertEqual(len(mesh["p"]), len(mesh["n"]))
                 self.assertEqual(len(mesh["p"]) % 9, 0)
 
+    def test_cewek_asset_and_outfit(self):
+        asset = json.loads((ROOT / "assets" / "cewek.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(asset["parts"]), 10)
+        for part in asset["parts"].values():
+            self.assertTrue(part["meshes"])
+        outfit = cowok.resolve_outfit({"model": "cewek", "sleeves": "pendek", "pants_style": "pendek"})
+        self.assertTrue(outfit["short_sleeve"] and outfit["shorts"])
+        self.assertFalse(cowok.resolve_outfit({"model": "cewek"})["short_sleeve"])
+        self.assertEqual(cowok.validate_cast_entry("s", {"model": "cewek", "shirt": "pink", "sleeves": "pendek"}), [])
+        self.assertTrue(cowok.validate_cast_entry("s", {"model": "cewek", "sleeves": "setengah"}))
+
+    def test_cewek_example_valid(self):
+        story = load_story(ROOT / "examples" / "cowok-cewek-demo.json")
+        self.assertEqual(validate_story(story), [])
+
     def test_example_valid(self):
         story = load_story(ROOT / "examples" / "cowok-demo.json")
         self.assertEqual(validate_story(story), [])
