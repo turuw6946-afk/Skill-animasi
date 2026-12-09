@@ -79,6 +79,14 @@ Properti:
 
 `k` mendukung `ball`, `crate`, `tree`, `rock`, `house`, `cake`, `balloon`, `star`, `coin`, `flower`, `mushroom`, `gift`, `heart`, `sign`, `cloud`. Untuk `at`, gunakan `[x,z]` atau `[x,y,z]`. Posisi lantai yang nyaman biasanya `x=-3..3`, `z=-1..2`.
 
+### Pohon low-poly
+
+Properti `"k": "tree"` dan pohon dekor lingkungan memakai model `assets/pohon.json` (batang + daun, daun mengikuti warna lingkungan atau `c` pada properti). Dibuat ulang dengan `python3 scripts/build_tree.py --obj assets/source/Lowpoly_tree_sample.obj`. Contoh: `examples/pohon-demo.json`. Tanpa berkas itu, renderer memakai pohon bola lama.
+
+### Gerak karakter
+
+Jalan/lari memakai profil kecepatan trapesium: langsung berangkat, melaju stabil, lalu mengerem singkat (tidak ada start lambat yang terlihat ragu). Badan langsung menghadap arah jalan; lutut dan siku sedikit menekuk saat diam.
+
 ### Model cowok dan cewek (karakter 3D)
 
 Tambahkan `"model": "cowok"` (laki-laki, `assets/cowok.json`) atau `"model": "cewek"` (perempuan, `assets/cewek.json`) pada karakter. Hanya renderer WebGL yang mendukungnya, dan itu otomatis dipilih.

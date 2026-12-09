@@ -1,0 +1,82 @@
+{
+ "title": "Cowok dan Cewek di Arena",
+ "env": "day",
+ "mood": "fun",
+ "voice": "ardi",
+ "cast": {
+  "rafi": {
+   "model": "cowok",
+   "shirt": "merah",
+   "pants": "jeans",
+   "at": [
+    -1.6,
+    0.6
+   ],
+   "hide": true
+  },
+  "sinta": {
+   "model": "cewek",
+   "shirt": "pink",
+   "pants": "hitam",
+   "hair_c": "hitam",
+   "sleeves": "pendek",
+   "at": [
+    0,
+    0
+   ],
+   "hide": true
+  },
+  "dina": {
+   "model": "cewek",
+   "shirt": "biru muda",
+   "pants": "khaki",
+   "pants_style": "pendek",
+   "skin": "sawo",
+   "at": [
+    1.6,
+    0.6
+   ],
+   "hide": true
+  }
+ },
+ "shots": [
+  {
+   "say": "Lihat pohon besar itu! Ayo kita lari ke sana!",
+   "cam": "wide +cut",
+   "do": [
+    "rafi pop",
+    "sinta pop",
+    "dina pop",
+    "sinta run 2.4 -1.5 1.6",
+    "dina run 1.4 -1.2 1.6",
+    "rafi go 2 0.2 2"
+   ]
+  },
+  {
+   "say": "Cepat sekali kamu!",
+   "cam": "wide",
+   "do": [
+    "sinta run -2.5 -2 1.4",
+    "dina laugh",
+    "rafi run -1.5 0 1.4"
+   ]
+  }
+ ],
+ "props": {
+  "pohon": {
+   "k": "tree",
+   "at": [
+    3.2,
+    -3
+   ]
+  },
+  "pohon2": {
+   "k": "tree",
+   "at": [
+    -3.4,
+    -4.5
+   ],
+   "s": 1.2
+  }
+ }
+}

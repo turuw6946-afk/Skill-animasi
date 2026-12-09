@@ -114,7 +114,7 @@ class Char{constructor(n,o){this.n=n;this.o=o;this.c=hex(o.c||'#ff7a59');this.hc
   const fc=FACE[this.face]||FACE.happy;
   // yaw
   const lk=this.lookAng();if(lk!=null&&this.spd<.3)this.yg=lk*.6;
-  let r=spr(0,this.yv,ang(this.yaw,this.yg),9,1,dt);this.yv=r[1];this.yaw+=r[1]*dt*1+0; // critically damped on angle diff
+  let r=spr(0,this.yv,ang(this.yaw,this.yg),15,1,dt);this.yv=r[1];this.yaw+=r[1]*dt*1+0; // critically damped on angle diff
   r=spr(this.rollv0||0,0,0,1,1,dt);
   // roll spring
   r=spr(this.roll,this.rv,this.rg+m.roll+this.sway*0,12,.55,dt);this.roll=r[0];this.rv=r[1];
@@ -234,12 +234,12 @@ class CharM extends Char{
   const pl=Math.sin(ph)*.5*ga;
   for(const sd of[1,-1]){const pn=sd>0?'leg_l':'leg_r',P=D[pn].pivot,swing=pl*sd,fwd=Math.max(0,Math.cos(ph)*sd);
    const Lg=mul(R,trs(P[0],P[1]+Math.max(0,-Math.sin(ph)*sd)*.04*ga,P[2],swing,0,0,1,1,1));part(Lg,pn);
-   if(D[pn+'_low']){const Q=D[pn+'_low'].pivot;part(mul(Lg,trs(Q[0]-P[0],Q[1]-P[1],Q[2]-P[2],.08*cl(ga,0,1)+fwd*.75*ga,0,0,1,1,1)),pn+'_low')}}
+   if(D[pn+'_low']){const Q=D[pn+'_low'].pivot;part(mul(Lg,trs(Q[0]-P[0],Q[1]-P[1],Q[2]-P[2],.07+.05*cl(ga,0,1)+fwd*.8*ga,0,0,1,1,1)),pn+'_low')}}
   // Arms hang down from the T-pose; the opposite arm swings with each leg and the elbow bends with the swing.
-  const idle=Math.sin(T*1.3+this.seed)*.035,as=Math.sin(ph)*.7*ga;this.hand=this.hand||[0,1,0];
+  const idle=Math.sin(T*1.3+this.seed)*.035,as=Math.sin(ph)*.95*ga;this.hand=this.hand||[0,1,0];
   for(const sd of[1,-1]){const r=sd>0,pn=r?'arm_l':'arm_r',P=D[pn].pivot,out=(r?K("ar"):K("al"))+.09+idle*(1-.5*cl(ga,0,1)),sw=(r?K('sr'):K('sl'))+as*sd;
    const Ar=mul(U,trs(P[0],P[1],P[2],-sw,0,sd*(out-Math.PI/2),1,1,1));part(Ar,pn);
-   if(hasLow){const Q=D[pn+'_low'].pivot,flex=.16+Math.max(0,sw*sd)*.5+Math.abs(sw)*.25+Math.max(0,(r?K("ar"):K("al")))*.2;
+   if(hasLow){const Q=D[pn+'_low'].pivot,flex=.2+Math.max(0,sw*sd)*.6+Math.abs(sw)*.3+Math.max(0,(r?K("ar"):K("al")))*.2;
     const Al=mul(Ar,trs(Q[0]-P[0],Q[1]-P[1],Q[2]-P[2],0,-sd*flex,0,1,1,1));part(Al,pn+'_low');
     if(r)this.hand=vtx(Al,sd*(J.hand_reach-J.elbow_len)*.8,0,0)}
    else if(r)this.hand=vtx(Ar,J.hand_reach*.72,0,0)}
@@ -293,7 +293,7 @@ function buildParts(){for(const p of parts){const u=p.e/p.l;if(p.k==='puff')push
 const PK={ // parts: [mesh,x,y,z,sx,sy,sz,color,mat,rz,rx,ry]
  ball:c=>[['sph',0,.46,0,.44,.44,.44,c||'#ffb52e','shiny'],['star',0,.46,.46,.17,.17,.25,'#fff0bd','soft'],['sph',-.22,.59,.36,.052,.052,.022,'#fff0bd','soft'],['sph',.22,.33,.36,.052,.052,.022,'#fff0bd','soft']],
  crate:c=>[['box',0,.39,0,.38,.38,.38,c||'#bd7b43','soft'],['box',0,.39,.385,.37,.045,.035,'#8f592f','matte'],['box',0,.39,.39,.045,.37,.035,'#e0ad6b','soft'],['box',0,.09,0,.41,.045,.41,'#8f592f','matte'],['box',0,.69,0,.41,.045,.41,'#8f592f','matte']],
- tree:c=>[['cyl',0,.62,0,.15,.62,.15,'#80502f','matte'],['sph',0,1.28,0,.68,.64,.66,c||'#3c9b48','soft'],['sph',-.39,1.67,0,.43,.43,.43,c||'#55b85b','soft'],['sph',.39,1.67,0,.43,.43,.43,c||'#62c764','soft'],['sph',0,1.87,0,.42,.39,.42,c||'#68cf67','soft']],
+tree:c=>M.pohon_bark?[['pohon_bark',0,0,0,2.3,2.3,2.3,'#5a3a1c','matte'],['pohon_leaves',0,0,0,2.3,2.3,2.3,c||'#4f9b3c','soft']]:[['cyl',0,.62,0,.15,.62,.15,'#80502f','matte'],['sph',0,1.28,0,.68,.64,.66,c||'#3c9b48','soft'],['sph',-.39,1.67,0,.43,.43,.43,c||'#55b85b','soft'],['sph',.39,1.67,0,.43,.43,.43,c||'#62c764','soft'],['sph',0,1.87,0,.42,.39,.42,c||'#68cf67','soft']],
  rock:c=>[['ico',0,.36,0,.54,.34,.46,c||'#929da5','soft']],
  house:c=>[['box',0,.88,0,.95,.88,.85,c||'#f1d29f','soft'],['gable',0,2.10,0,.95,.34,.85,c||'#f1d29f','wall'],['sph',0,2.14,.44,.13,.13,.045,'#fff0cf','soft'],['sph',0,2.14,.475,.085,.085,.035,'#94d6f4','shiny'],['box',-.52,2.12,0,.72,.065,1.0,'#c8524d','soft',.59],['box',.52,2.12,0,.72,.065,1.0,'#b94745','soft',-.59],['box',0,2.46,0,.045,.05,1.04,'#9f393d','matte'],['box',0,.38,.87,.24,.38,.035,'#805033','soft'],['sph',.15,.41,.91,.035,.035,.024,'#f6c65b','shiny'],['box',-.60,1.17,.87,.30,.29,.035,'#fff0cf','soft'],['box',-.60,1.17,.91,.22,.21,.025,'#94d6f4','shiny'],['box',-.60,1.17,.94,.025,.21,.018,'#fff0cf','soft'],['box',.60,1.17,.87,.30,.29,.035,'#fff0cf','soft'],['box',.60,1.17,.91,.22,.21,.025,'#94d6f4','shiny'],['box',.60,1.17,.94,.025,.21,.018,'#fff0cf','soft'],['box',.57,2.25,-.22,.14,.29,.14,'#ba6453','matte']],
  cake:c=>{const a=[['cyl',0,.26,0,.64,.26,.64,c||'#e6a064','soft'],['cyl',0,.51,0,.66,.085,.66,'#fff0d9','soft'],['cyl',0,.61,0,.62,.08,.62,'#ff91b8','soft']];for(let i=0;i<8;i++){const t=i*Math.PI/4;a.push(['sph',Math.cos(t)*.57,.51,Math.sin(t)*.57,.065,.12,.065,'#ff91b8','soft'])}const spr=['#ffe16a','#5db6de','#8bd28d','#fff6df'];for(let i=0;i<8;i++){const t=i*Math.PI/4+.2;a.push(['sph',Math.cos(t)*.34,.697,Math.sin(t)*.34,.045,.018,.025,spr[i%spr.length],'shiny',t])}for(const x of[-.22,.22])a.push(['sph',x,.78,.12,.075,.105,.075,'#e85a52','shiny'],['sph',x,.865,.12,.055,.025,.055,'#69b765','soft']);a.push(['cyl',0,.88,0,.036,.20,.036,'#54a8e2','matte'],['sph',0,1.16,0,.07,.11,.07,'#ffd23f','glow']);return a},
@@ -315,9 +315,12 @@ class Prop{constructor(n,o){this.n=n;this.o=o;this.k=o.k||'ball';this.p=[...(o.a
 // ---------- actions ----------
 const A=(ch,a,key)=>{};
 function walk(ch,x,z,dur,run){const p0=[...ch.p];const d=Math.hypot(x-p0[0],z-p0[2]);dur=dur||Math.max(.6,d/(run?3.6:1.9));let prev=[...p0];
- ch.add({dur,f:(u,e,m,c,dt)=>{const k=ease(u);c.p[0]=lerp(p0[0],x,k);c.p[2]=lerp(p0[2],z,k);const vx=(c.p[0]-prev[0])/dt,vz=(c.p[2]-prev[2])/dt;const sp=Math.hypot(vx,vz);const ax=(vx-c.vel[0])/dt;c.swv+=-ax*dt*.012;c.vel=[vx,vz];prev=[c.p[0],0,c.p[2]];c.spd=sp;c.ph+=sp*dt*(run?2.5:3.3);
-  m.lean=-sp*(run?.04:.025);
-  let a=Math.atan2(x-p0[0],z-p0[2]);if(d>.05){if(Math.abs(a)>1.5)a=Math.sign(a)*1.5;c.yg=a*.8}}, end:c=>{c.spd=0;c.vel=[0,0];c.yg=0}})}
+ // Trapezoid speed profile: sets off at once, cruises at a steady pace, brakes briefly at the end (no slow ease-in "hesitation").
+ const ta=Math.min(run?.14:.18,dur*.25),td=Math.min(run?.22:.26,dur*.3),vm=d/(dur-(ta+td)/2);
+ const dist=e=>e<ta?.5*vm/ta*e*e:e<dur-td?.5*vm*ta+vm*(e-ta):d-.5*vm/td*(dur-e)*(dur-e);
+ ch.add({dur,f:(u,e,m,c,dt)=>{const k=d>1e-6?dist(Math.min(e,dur))/d:1;c.p[0]=lerp(p0[0],x,k);c.p[2]=lerp(p0[2],z,k);const vx=(c.p[0]-prev[0])/dt,vz=(c.p[2]-prev[2])/dt;const sp=Math.hypot(vx,vz);const ax=(vx-c.vel[0])/dt;c.swv+=-ax*dt*.012;c.vel=[vx,vz];prev=[c.p[0],0,c.p[2]];c.spd=sp;c.ph+=sp*dt*(run?2.5:3.3);
+  m.lean=-sp*(run?.045:.03);
+  let a=Math.atan2(x-p0[0],z-p0[2]);if(d>.05){if(Math.abs(a)>2.6)a=Math.sign(a)*2.6;c.yg=a}}, end:c=>{c.spd=0;c.vel=[0,0];c.yg=0}})}
 const VERBS={
  go:(c,a)=>walk(c,+a[0],+a[1],a[2]?+a[2]:0,false),run:(c,a)=>walk(c,+a[0],+a[1],a[2]?+a[2]:0,true),
  jump:(c,a)=>{const h=a[0]?+a[0]:1.1;c.add({dur:.16,f:(u,e,m)=>{m.sq=-.3*ease(u)},end:c=>{c.air=true;c.vy=Math.sqrt(2*24*h);c.qv+=5;sfxAdd('jump');puff(c.p[0],c.p[2],3)}})},
@@ -388,14 +391,14 @@ function setup(spec){SPEC=spec;FPS=spec.fps||30;W=spec.w;H=spec.h;cv.width=W;cv.
  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
  shFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shTex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  const e=ENV[spec.env]||ENV.day;E={...e,zen:hex(e.zen),hor:hex(e.hor),g1:hex(e.g1),g2:hex(e.g2),sun:sc3(hex(e.sun),e.si),sky:sc3(hex(e.sky),e.ai),gr:sc3(hex(e.gr),e.ai*.8),dir:nrm(e.dir)};
- for(const[mn,asset]of Object.entries(spec.models||{}))DOLLS[mn]=dollMeshes(asset);
+ for(const[mn,asset]of Object.entries(spec.models||{})){if(asset.parts)DOLLS[mn]=dollMeshes(asset);else if(mn==='pohon')for(const[rn,m]of Object.entries(asset.meshes)){const P=[],I=[],n=m.p.length/3;for(let i=0;i<n;i++){P.push(m.p[i*3],m.p[i*3+1],m.p[i*3+2],m.n[i*3],m.n[i*3+1],m.n[i*3+2]);I.push(i)}M['pohon_'+rn]=mk(P,I)}}
  for(const[n,o]of Object.entries(spec.cast||{})){if(o.model&&o.model!=='chibi'&&!DOLLS[o.model])throw new Error('model '+o.model+' tidak ada di timeline (spec.models)');chars[n]=(o.model&&o.model!=='chibi')?new CharM(n,o):new Char(n,o)}
  for(const[n,o]of Object.entries(spec.props||{}))props[n]=new Prop(n,o);
  evs=(spec.events||[]).slice().sort((a,b)=>a.t-b.t);
  buildDecor(e);sim.speech=spec.speech||[];cam.shot=null}
 function buildDecor(e){statics=[];_s=11;const tc=hex(e.tree);
  if(e.arena){buildArena(e.arena);return}
- const add=(k,x,z,s,c,ry=0)=>{const P=PK[k](c);for(const q of P){const col=hex(q[7]);const mm=trs(q[1]*s,q[2]*s,q[3]*s,q[10]||0,q[11]||0,q[9]||0,q[4]*s,q[5]*s,q[6]*s);statics.push({mesh:M[q[0]],M:mul(trs(x,0,z,0,ry,0,1,1,1),mm),col:(k==='tree'&&q[0]==='sph')?tc:col,mat:MAT[q[8]],cast:true})}};
+ const add=(k,x,z,s,c,ry=0)=>{const P=PK[k](c);for(const q of P){const col=hex(q[7]);const mm=trs(q[1]*s,q[2]*s,q[3]*s,q[10]||0,q[11]||0,q[9]||0,q[4]*s,q[5]*s,q[6]*s);statics.push({mesh:M[q[0]],M:mul(trs(x,0,z,0,ry,0,1,1,1),mm),col:(k==='tree'&&(q[0]==='sph'||q[0]==='pohon_leaves'))?tc:col,mat:MAT[q[8]],cast:true})}};
  const taken=Object.values(SPEC.props||{}).map(p=>p.at||[0,0]);
  for(let i=0;i<26;i++){const a=rnd()*6.283,r=9+rnd()*20;const x=Math.sin(a)*r*1.1,z=-Math.abs(Math.cos(a))*r*.9-5+rnd()*2;const t=rnd();
   if(t<.42)add('tree',x,z,.9+rnd()*.9,null,rnd()*6);else if(t<.6)add('rock',x,z,.7+rnd()*1.2,null,rnd()*6);else if(t<.85)add('flower',x*.6,Math.min(z*.5,-3.5),.9,['#ff7fa5','#ffd23f','#fff','#b57bee'][i%4],0);else add('mushroom',x*.6,Math.min(z*.5,-4),.9,null,0)}
@@ -410,7 +413,7 @@ function buildArena(kind){
  if(kind==='arena')return buildSandbox();
  const B=(x,y,z,sx,sy,sz,c,mat,ry=0)=>statics.push({mesh:M.box,M:trs(x,y+sy,z,0,ry,0,sx,sy,sz),col:hex(c),mat:MAT[mat||'matte'],cast:true});
  const Cy=(x,y,z,r,h,c,mat)=>statics.push({mesh:M.cyl,M:trs(x,y+h,z,0,0,0,r,h,r),col:hex(c),mat:MAT[mat||'matte'],cast:true});
- const Tr=(x,z,h,c1,c2)=>{Cy(x,0,z,.22,h*.5,c1,'matte');B(x,h,z,.9,.9,.9,c2,'matte')};   // voxel tree
+ const Tr=(x,z,h,c1,c2)=>{if(M.pohon_bark){const k=h*1.5,r=(x*7.3+z*3.1)%6.283;statics.push({mesh:M.pohon_bark,M:trs(x,0,z,0,r,0,k,k,k),col:hex(c1),mat:MAT.matte,cast:true},{mesh:M.pohon_leaves,M:trs(x,0,z,0,r,0,k,k,k),col:hex(c2),mat:MAT.soft,cast:true});return}Cy(x,0,z,.22,h*.5,c1,'matte');B(x,h,z,.9,.9,.9,c2,'matte')};   // tree: low-poly model, voxel fallback
  const barrel=(x,z,c)=>{Cy(x,0,z,.42,.58,c,'shiny');Cy(x,.55,z,.435,.04,'#222','matte')};
  const crate=(x,y,z,s,ry)=>{B(x,y,z,s,s,s,'#b8874f','soft',ry);B(x,y,z,s*1.03,s*.12,s*1.03,'#8a6034','soft',ry)};
  if(kind==='void'){ // Canvas > Void: nothing but a floor with a faint grid

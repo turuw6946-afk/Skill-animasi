@@ -80,6 +80,19 @@ class AssetAndStoryTests(unittest.TestCase):
         story = load_story(ROOT / "examples" / "cowok-cewek-demo.json")
         self.assertEqual(validate_story(story), [])
 
+    def test_tree_asset(self):
+        asset = json.loads((ROOT / "assets" / "pohon.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(asset["meshes"]), {"bark", "leaves"})
+        for mesh in asset["meshes"].values():
+            self.assertEqual(len(mesh["p"]), len(mesh["n"]))
+            self.assertEqual(len(mesh["p"]) % 9, 0)
+        ys = [mesh["p"][i] for mesh in asset["meshes"].values() for i in range(1, len(mesh["p"]), 3)]
+        self.assertAlmostEqual(min(ys), 0.0, places=3)
+        self.assertAlmostEqual(max(ys), 1.0, places=3)
+
+    def test_tree_example_valid(self):
+        self.assertEqual(validate_story(load_story(ROOT / "examples" / "pohon-demo.json")), [])
+
     def test_example_valid(self):
         story = load_story(ROOT / "examples" / "cowok-demo.json")
         self.assertEqual(validate_story(story), [])
