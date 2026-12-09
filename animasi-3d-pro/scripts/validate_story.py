@@ -22,7 +22,7 @@ MOODS = {"fun", "calm", "epic", "spooky"}
 HATS = {"none", "cap", "crown", "tuft", "antenna", "bow", "party", "cat", "bunny"}
 HAIR_STYLES = {"swoop", "spiky", "side", "crop"}
 PROPS = {
-    "ball", "crate", "tree", "rock", "house", "cake", "balloon", "star",
+    "ball", "crate", "barrel", "tree", "rock", "house", "cake", "balloon", "star",
     "coin", "flower", "mushroom", "gift", "heart", "sign", "cloud",
 }
 CAMERAS = {"wide", "med", "close", "low", "two", "over", "follow", "top"}

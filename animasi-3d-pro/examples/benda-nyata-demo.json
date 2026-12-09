@@ -1,0 +1,93 @@
+{
+ "title": "Benda Nyata",
+ "env": "gorebox_plains",
+ "mood": "fun",
+ "voice": "ardi",
+ "cast": {
+  "rafi": {
+   "model": "cowok",
+   "shirt": "merah",
+   "at": [
+    0,
+    3
+   ],
+   "hide": true
+  }
+ },
+ "props": {
+  "p1": {
+   "k": "crate",
+   "at": [
+    -2.6,
+    0
+   ]
+  },
+  "p2": {
+   "k": "barrel",
+   "c": "#b9473a",
+   "at": [
+    -1.5,
+    0
+   ]
+  },
+  "p3": {
+   "k": "mushroom",
+   "at": [
+    -0.5,
+    0
+   ]
+  },
+  "p4": {
+   "k": "balloon",
+   "at": [
+    0.6,
+    0
+   ]
+  },
+  "p5": {
+   "k": "gift",
+   "at": [
+    1.6,
+    0
+   ]
+  },
+  "p6": {
+   "k": "heart",
+   "at": [
+    2.6,
+    0
+   ]
+  },
+  "p7": {
+   "k": "cake",
+   "at": [
+    -1.3,
+    -1.6
+   ]
+  },
+  "p8": {
+   "k": "coin",
+   "at": [
+    0.2,
+    -1.6
+   ]
+  },
+  "p9": {
+   "k": "house",
+   "at": [
+    2.2,
+    -3.2
+   ],
+   "s": 0.8
+  }
+ },
+ "shots": [
+  {
+   "say": "Ini berbagai benda dengan bentuk seperti aslinya.",
+   "cam": "wide",
+   "do": [
+    "rafi pop"
+   ]
+  }
+ ]
+}

@@ -96,6 +96,11 @@ class AssetAndStoryTests(unittest.TestCase):
     def test_hold_example_valid(self):
         self.assertEqual(validate_story(load_story(ROOT / "examples" / "ambil-barang-demo.json")), [])
 
+    def test_real_props_example_valid(self):
+        story = load_story(ROOT / "examples" / "benda-nyata-demo.json")
+        self.assertEqual(validate_story(story), [])
+        self.assertIn("barrel", {p["k"] for p in story["props"].values()})
+
     def test_example_valid(self):
         story = load_story(ROOT / "examples" / "cowok-demo.json")
         self.assertEqual(validate_story(story), [])

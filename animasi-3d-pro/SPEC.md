@@ -79,6 +79,10 @@ Properti:
 
 `k` mendukung `ball`, `crate`, `tree`, `rock`, `house`, `cake`, `balloon`, `star`, `coin`, `flower`, `mushroom`, `gift`, `heart`, `sign`, `cloud`. Untuk `at`, gunakan `[x,z]` atau `[x,y,z]`. Posisi lantai yang nyaman biasanya `x=-3..3`, `z=-1..2`.
 
+### Benda sesuai bentuk aslinya
+
+Benda tidak lagi bergaya voxel/balon lembek. Kotak dan papan punya sisi rata dengan pinggiran kecil (peti dari papan, rangka, dan palang miring; blok beton), dan benda bundar dibuat dengan bentuk putar yang halus: tong (`barrel`, dengan lingkar besi), jamur (tudung dan batang), balon berbentuk tetesan, koin dengan tepi, hati, dan silinder bersisi rata. Properti baru: `"k": "barrel"` (warna lewat `c`). Arena gorebox memakai peti dan tong yang sama.
+
 ### Pohon low-poly
 
 Properti `"k": "tree"` dan pohon dekor lingkungan memakai model `assets/pohon.json` (batang + daun, daun mengikuti warna lingkungan atau `c` pada properti). Dibuat ulang dengan `python3 scripts/build_tree.py --obj assets/source/Lowpoly_tree_sample.obj`. Contoh: `examples/pohon-demo.json`. Tanpa berkas itu, renderer memakai pohon bola lama.

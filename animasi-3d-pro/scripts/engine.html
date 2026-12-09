@@ -28,6 +28,38 @@ function cone(r0,r1,n=40){const P=[],I=[];const sl=(r0-r1),L=Math.hypot(sl,1);//
  for(let i=0;i<=n;i++){const a=2*Math.PI*i/n,c=Math.cos(a),s=Math.sin(a);P.push(r0*c,-.5,r0*s,c/L,sl/L,s/L,r1*c,.5,r1*s,c/L,sl/L,s/L)}
  for(let i=0;i<n;i++){const a=i*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}
  let b=P.length/6;P.push(0,.5,0,0,1,0);for(let i=0;i<=n;i++){const a=2*Math.PI*i/n;P.push(r1*Math.cos(a),.5,r1*Math.sin(a),0,1,0)}for(let i=0;i<n;i++)I.push(b,b+1+i+1,b+1+i);return mk(P,I)}
+// ---------- realistic solids: crisp bevelled boxes/cylinders and smooth lathe (revolved) shapes ----------
+// rbox: flat faces with a small bevel, like real planks, crates and concrete (unit half-size 1).
+function rbox(r=.05){const P=[],I=[],c=[-1,-1+r*.5,-1+r,0,1-r,1-r*.5,1],n=c.length;
+ const faces=[[0,1,2],[0,1,-2],[1,2,0],[1,2,-0],[2,0,1],[2,0,-1]];
+ for(let ax=0;ax<3;ax++)for(const sg of[1,-1]){const a=(ax+1)%3,b=(ax+2)%3,base=P.length/6;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const p=[0,0,0];p[ax]=sg;p[a]=c[i];p[b]=c[j];
+   const q=p.map(v=>Math.max(-(1-r),Math.min(1-r,v))),d=p.map((v,k)=>v-q[k]),l=Math.hypot(...d)||1,nn=d.map(v=>v/l);
+   P.push(q[0]+nn[0]*r,q[1]+nn[1]*r,q[2]+nn[2]*r,nn[0],nn[1],nn[2])}
+  for(let i=0;i<n-1;i++)for(let j=0;j<n-1;j++){const k=base+i*n+j;if(sg>0)(ax%2===0)?I.push(k,k+1,k+n,k+1,k+n+1,k+n):I.push(k,k+n,k+1,k+1,k+n,k+n+1);else(ax%2===0)?I.push(k,k+n,k+1,k+1,k+n,k+n+1):I.push(k,k+1,k+n,k+1,k+n+1,k+n)}}
+ return mk(P,I)}
+// lathe: points [r,y] from bottom to top, smooth normals from the profile slope.
+function lathe(pts,seg=40,sharp=[]){const P=[],I=[],m=pts.length;
+ for(let i=0;i<m;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(m-1,i+1)];let tr=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tr,ty)||1;const nr=ty/l,ny=-tr/l;
+  for(let k=0;k<=seg;k++){const t=2*Math.PI*k/seg,cs=Math.cos(t),sn=Math.sin(t);P.push(pts[i][0]*cs,pts[i][1],pts[i][0]*sn,nr*cs,ny,nr*sn)}}
+ for(let i=0;i<m-1;i++)for(let k=0;k<seg;k++){const a=i*(seg+1)+k,b=a+1,c=a+seg+1,d=c+1;I.push(a,c,b,b,c,d)}
+ return mk(P,I)}
+function cylMesh(){return lathe([[0,-1],[.92,-1],[.985,-.97],[1,-.92],[1,.92],[.985,.97],[.92,1],[0,1]],44)}
+const barrelR=y=>{const k=[[0,.40],[.04,.43],[.25,.50],[.5,.53],[.75,.50],[.96,.43],[1,.40]];for(let i=0;i<k.length-1;i++)if(y<=k[i+1][0]){const u=(y-k[i][0])/(k[i+1][0]-k[i][0]);return lerp(k[i][1],k[i+1][1],u)}return .4};
+function barrelMesh(){const pts=[[0,.015],[.36,.015]];for(let i=0;i<=16;i++){const y=i/16;pts.push([barrelR(y),y])}pts.push([.37,.985],[0,.985]);return lathe(pts,40)}
+function hoopsMesh(){const P=[],I=[];const ring=(y0,y1)=>{const pts=[[barrelR(y0)-.012,y0],[barrelR(y0)+.014,y0+.006],[barrelR((y0+y1)/2)+.016,(y0+y1)/2],[barrelR(y1)+.014,y1-.006],[barrelR(y1)-.012,y1]];return pts};
+ const parts=[ring(.08,.14),ring(.30,.36),ring(.64,.70),ring(.86,.92)];let base=0;
+ for(const pts of parts){const L=lathe(pts,40);}
+ // merge by building directly
+ for(const pts of parts){const seg=40,m=pts.length,b0=P.length/6;for(let i=0;i<m;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(m-1,i+1)];const tr=b[0]-a[0],ty=b[1]-a[1],l=Math.hypot(tr,ty)||1,nr=ty/l,ny=-tr/l;for(let k=0;k<=seg;k++){const t=2*Math.PI*k/seg,cs=Math.cos(t),sn=Math.sin(t);P.push(pts[i][0]*cs,pts[i][1],pts[i][0]*sn,nr*cs,ny,nr*sn)}}
+  for(let i=0;i<m-1;i++)for(let k=0;k<seg;k++){const a=b0+i*(seg+1)+k;I.push(a,a+seg+1,a+1,a+1,a+seg+1,a+seg+2)}}
+ return mk(P,I)}
+function mushCap(){return lathe([[0,.05],[.1,.05],[.18,.03],[.40,0],[.48,.015],[.47,.07],[.40,.17],[.28,.25],[.14,.295],[0,.30]],44)}
+function mushStem(){return lathe([[0,0],[.19,0],[.15,.04],[.115,.16],[.105,.26],[.125,.34],[0,.34]],32)}
+function balloonMesh(){return lathe([[0,-.55],[.035,-.52],[.075,-.47],[.2,-.38],[.38,-.22],[.49,-.02],[.5,.14],[.43,.34],[.28,.47],[.12,.53],[0,.55]],44)}
+function coinMesh(){return lathe([[0,-.5],[.44,-.5],[.5,-.46],[.5,.46],[.44,.5],[0,.5]],48)}
+function heartMesh(){const pts=[];for(let i=0;i<64;i++){const t=i/64*Math.PI*2;pts.push([16*Math.pow(Math.sin(t),3)/34,(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/34+.02])}return extrudedPolygon(pts,.62)}
+function bottleMesh(){return lathe([[0,0],[.34,0],[.40,.04],[.42,.12],[.42,.55],[.36,.7],[.19,.82],[.15,.9],[.15,1.1],[.19,1.12],[.19,1.18],[.15,1.2],[0,1.2]],40)}
 function mk(P,I){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(P),gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(I),gl.STATIC_DRAW);return{vao,n:I.length}}
@@ -321,18 +353,23 @@ function buildParts(){for(const p of parts){const u=p.e/p.l;if(p.k==='puff')push
 // ---------- props ----------
 const PK={ // parts: [mesh,x,y,z,sx,sy,sz,color,mat,rz,rx,ry]
  ball:c=>[['sph',0,.46,0,.44,.44,.44,c||'#ffb52e','shiny'],['star',0,.46,.46,.17,.17,.25,'#fff0bd','soft'],['sph',-.22,.59,.36,.052,.052,.022,'#fff0bd','soft'],['sph',.22,.33,.36,.052,.052,.022,'#fff0bd','soft']],
- crate:c=>[['box',0,.39,0,.38,.38,.38,c||'#bd7b43','soft'],['box',0,.39,.385,.37,.045,.035,'#8f592f','matte'],['box',0,.39,.39,.045,.37,.035,'#e0ad6b','soft'],['box',0,.09,0,.41,.045,.41,'#8f592f','matte'],['box',0,.69,0,.41,.045,.41,'#8f592f','matte']],
-tree:c=>M.pohon_bark?[['pohon_bark',0,0,0,2.3,2.3,2.3,'#5a3a1c','matte'],['pohon_leaves',0,0,0,2.3,2.3,2.3,c||'#4f9b3c','soft']]:[['cyl',0,.62,0,.15,.62,.15,'#80502f','matte'],['sph',0,1.28,0,.68,.64,.66,c||'#3c9b48','soft'],['sph',-.39,1.67,0,.43,.43,.43,c||'#55b85b','soft'],['sph',.39,1.67,0,.43,.43,.43,c||'#62c764','soft'],['sph',0,1.87,0,.42,.39,.42,c||'#68cf67','soft']],
+ crate:c=>{const w=c||'#b07a43',d='#6b4426',L='#d3a468',a=[['box',0,.39,0,.35,.35,.35,d,'matte']];
+  for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])a.push(['box',x*.35,.39,z*.35,.05,.4,.05,L,'soft']);
+  for(let i=0;i<3;i++){const y=.14+i*.25;for(const z of[-.375,.375])a.push(['box',0,y,z,.31,.1,.028,i%2?w:'#c18a50','soft']);for(const x of[-.375,.375])a.push(['box',x,y,0,.028,.1,.31,i%2?w:'#c18a50','soft'])}
+  for(let i=0;i<3;i++)a.push(['box',-.24+i*.24,.785,0,.1,.025,.4,i%2?w:'#c18a50','soft']);
+  a.push(['box',0,.39,.4,.46,.026,.012,L,'soft',.74],['box',0,.01,0,.41,.014,.41,d,'matte'],['sph',-.3,.62,.42,.014,.014,.01,'#8a8a8a','shiny'],['sph',.3,.16,.42,.014,.014,.01,'#8a8a8a','shiny']);return a},
+ tree:c=>M.pohon_bark?[['pohon_bark',0,0,0,2.3,2.3,2.3,'#5a3a1c','matte'],['pohon_leaves',0,0,0,2.3,2.3,2.3,c||'#4f9b3c','soft']]:[['cyl',0,.62,0,.15,.62,.15,'#80502f','matte'],['sph',0,1.28,0,.68,.64,.66,c||'#3c9b48','soft'],['sph',-.39,1.67,0,.43,.43,.43,c||'#55b85b','soft'],['sph',.39,1.67,0,.43,.43,.43,c||'#62c764','soft'],['sph',0,1.87,0,.42,.39,.42,c||'#68cf67','soft']],
  rock:c=>[['ico',0,.36,0,.54,.34,.46,c||'#929da5','soft']],
  house:c=>[['box',0,.88,0,.95,.88,.85,c||'#f1d29f','soft'],['gable',0,2.10,0,.95,.34,.85,c||'#f1d29f','wall'],['sph',0,2.14,.44,.13,.13,.045,'#fff0cf','soft'],['sph',0,2.14,.475,.085,.085,.035,'#94d6f4','shiny'],['box',-.52,2.12,0,.72,.065,1.0,'#c8524d','soft',.59],['box',.52,2.12,0,.72,.065,1.0,'#b94745','soft',-.59],['box',0,2.46,0,.045,.05,1.04,'#9f393d','matte'],['box',0,.38,.87,.24,.38,.035,'#805033','soft'],['sph',.15,.41,.91,.035,.035,.024,'#f6c65b','shiny'],['box',-.60,1.17,.87,.30,.29,.035,'#fff0cf','soft'],['box',-.60,1.17,.91,.22,.21,.025,'#94d6f4','shiny'],['box',-.60,1.17,.94,.025,.21,.018,'#fff0cf','soft'],['box',.60,1.17,.87,.30,.29,.035,'#fff0cf','soft'],['box',.60,1.17,.91,.22,.21,.025,'#94d6f4','shiny'],['box',.60,1.17,.94,.025,.21,.018,'#fff0cf','soft'],['box',.57,2.25,-.22,.14,.29,.14,'#ba6453','matte']],
  cake:c=>{const a=[['cyl',0,.26,0,.64,.26,.64,c||'#e6a064','soft'],['cyl',0,.51,0,.66,.085,.66,'#fff0d9','soft'],['cyl',0,.61,0,.62,.08,.62,'#ff91b8','soft']];for(let i=0;i<8;i++){const t=i*Math.PI/4;a.push(['sph',Math.cos(t)*.57,.51,Math.sin(t)*.57,.065,.12,.065,'#ff91b8','soft'])}const spr=['#ffe16a','#5db6de','#8bd28d','#fff6df'];for(let i=0;i<8;i++){const t=i*Math.PI/4+.2;a.push(['sph',Math.cos(t)*.34,.697,Math.sin(t)*.34,.045,.018,.025,spr[i%spr.length],'shiny',t])}for(const x of[-.22,.22])a.push(['sph',x,.78,.12,.075,.105,.075,'#e85a52','shiny'],['sph',x,.865,.12,.055,.025,.055,'#69b765','soft']);a.push(['cyl',0,.88,0,.036,.20,.036,'#54a8e2','matte'],['sph',0,1.16,0,.07,.11,.07,'#ffd23f','glow']);return a},
- balloon:c=>[['sph',0,1.45,0,.37,.47,.36,c||'#ff5b73','shiny'],['sph',-.12,1.58,.30,.075,.12,.025,'#fff6e8','glow'],['cone',0,.98,0,.09,.13,.09,c||'#ff5b73','soft',0,Math.PI,0],['cyl',0,.51,0,.012,.50,.012,'#fff2dc','matte']],
+ balloon:c=>[['balloon',0,1.45,0,.77,.86,.77,c||'#ff5b73','shiny'],['sph',-.15,1.62,.3,.07,.12,.03,'#fff6e8','glow'],['cyl',0,.5,0,.006,.5,.006,'#fff2dc','matte']],
  star:c=>[['star',0,.72,0,.56,.56,.16,c||'#ffd23f','glow']],
- coin:c=>[['cyl',0,.47,0,.34,.075,.34,'#e9a92e','shiny',Math.PI/2,0,0],['star',0,.47,.08,.15,.15,.035,'#fff0a8','glow']],
+ coin:c=>[['coin',0,.47,0,.68,.15,.68,c||'#e9a92e','shiny',0,Math.PI/2,0],['coin',0,.47,0,.52,.16,.52,'#f6c648','shiny',0,Math.PI/2,0],['star',0,.47,.09,.15,.15,.03,'#fff0a8','glow']],
  flower:c=>{const a=[['cyl',0,.30,0,.035,.30,.035,'#398d49','matte'],['sph',-.14,.38,.03,.16,.055,.075,'#54aa54','soft',-.35],['sph',.14,.47,-.02,.16,.055,.075,'#69bb61','soft',.35],['sph',0,.91,0,.12,.12,.12,'#ffc83f','shiny']];for(let i=0;i<6;i++){const t=i*Math.PI/3;a.push(['sph',Math.cos(t)*.20,.91,Math.sin(t)*.20,.13,.10,.13,c||'#ff7fa5','soft'])}return a},
- mushroom:c=>[['cyl',0,.24,0,.14,.24,.14,'#fff3dd','soft'],['sph',0,.58,0,.43,.28,.42,c||'#e5493a','soft'],['sph',-.18,.67,.38,.075,.035,.025,'#fff4df','shiny'],['sph',.13,.73,.35,.065,.035,.025,'#fff4df','shiny'],['sph',.21,.55,.39,.055,.03,.022,'#fff4df','shiny'],['sph',-.04,.78,.31,.05,.025,.02,'#fff4df','shiny']],
+ mushroom:c=>[['mushstem',0,0,0,1,1,1,'#f6ead2','soft'],['mushcap',0,.26,0,1,1,1,c||'#d8402f','soft'],['sph',-.18,.5,.26,.07,.03,.05,'#fff4df','soft',0,-.9,0],['sph',.14,.5,.28,.06,.03,.045,'#fff4df','soft',0,-.8,0],['sph',.26,.41,.28,.05,.025,.04,'#fff4df','soft',0,-.5,0],['sph',-.03,.53,.18,.05,.024,.04,'#fff4df','soft']],
  gift:c=>[['box',0,.38,0,.36,.36,.36,c||'#4d9de0','soft'],['box',0,.38,.37,.075,.36,.035,'#ffd23f','soft'],['box',0,.38,.375,.36,.07,.035,'#ffd23f','soft'],['box',0,.77,0,.39,.06,.39,'#ffe16a','soft'],['sph',-.12,.84,.02,.14,.075,.09,'#ff7092','soft',-.35],['sph',.12,.84,.02,.14,.075,.09,'#ff7092','soft',.35],['sph',0,.84,.09,.065,.065,.06,'#ffe16a','shiny']],
- heart:c=>[['sph',-.16,.76,0,.23,.23,.15,c||'#ed4968','shiny'],['sph',.16,.76,0,.23,.23,.15,c||'#ed4968','shiny'],['cone',0,.57,0,.30,.38,.16,c||'#ed4968','shiny',Math.PI]],
+ barrel:c=>[['barrel',0,0,0,.6,1.0,.6,c||'#b9473a','shiny'],['hoops',0,0,0,.6,1.0,.6,'#4a4f55','shiny']],
+ heart:c=>[['heart',0,.78,0,.5,.5,.3,c||'#ed4968','shiny']],
  sign:c=>[['cyl',0,.62,0,.055,.62,.055,'#80502f','matte'],['box',0,1.34,0,.54,.32,.08,c||'#ffe3b0','soft'],['star',0,1.34,.09,.18,.18,.035,'#e85a52','shiny']],
  cloud:c=>[['sph',0,1.78,0,.72,.48,.58,'#fff','soft'],['sph',-.53,1.72,.03,.48,.40,.46,'#fff','soft'],['sph',.50,1.75,-.02,.50,.41,.46,'#fff','soft'],['sph',0,2.03,0,.48,.38,.44,'#fff','soft']]};
 class Prop{constructor(n,o){this.n=n;this.o=o;this.k=o.k||'ball';this.p=[...(o.at||[0,0,0])];if(this.p.length===2)this.p=[this.p[0],0,this.p[1]];this.s=o.s||1;this.vis=o.hide?0:1;this.pop=o.hide?0:1;this.spin=0;this.rot=0;this.tasks=[];this.bob=0;this.ry=o.ry||0;this.sh=0}
@@ -416,7 +453,7 @@ let gP,gS,shTex,shFB,SH=2048;
 function setup(spec){SPEC=spec;FPS=spec.fps||30;W=spec.w;H=spec.h;cv.width=W;cv.height=H;
  gl=cv.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true,alpha:false});if(!gl)throw new Error('webgl2');
  gP=prog(VS,FS);gS=prog(VSS,FSS);
- M.sph=se(1,1);M.vox=se(.42,.42,40,28);M.box=se(.28,.28,40,28);M.cyl=se(.22,1,44,24);M.dia=se(2,2,16,10);M.cone=cone(.5,0,40);M.star=starMesh();M.gable=gableMesh();M.ico=rockMesh();
+ M.sph=se(1,1);M.vox=se(.42,.42,40,28);M.box=rbox(.045);M.cyl=cylMesh();M.barrel=barrelMesh();M.hoops=hoopsMesh();M.mushcap=mushCap();M.mushstem=mushStem();M.balloon=balloonMesh();M.coin=coinMesh();M.heart=heartMesh();M.bottle=bottleMesh();M.dia=se(2,2,16,10);M.cone=cone(.5,0,40);M.star=starMesh();M.gable=gableMesh();M.ico=rockMesh();
  shTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,shTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SH,SH,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
  shFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shTex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -448,14 +485,15 @@ function buildDecor(e){statics=[];_s=11;const tc=hex(e.tree);
  for(let i=0;i<9;i++){const a=-1.3+i*.33,r=70+rnd()*20;statics.push({mesh:M.sph,M:trs(Math.sin(a)*r,-2,-Math.cos(a)*r,0,0,0,18+rnd()*14,8+rnd()*8,14),col:mix3(hc,hex(e.hor),i%2*.2),mat:MAT.matte,cast:false})}
  const cloudParts=[[0,0,0,.9,.45,.65],[.75,-.08,0,.7,.38,.55],[-.75,-.04,0,.68,.37,.54],[0,.18,0,.58,.36,.52]];
  for(let i=0;i<9;i++){const a=-1.5+rnd()*3,r=50+rnd()*30;for(const q of cloudParts){statics.push({mesh:M.sph,M:trs(Math.sin(a)*r+q[0]*5,14+rnd()*3+q[1]*5,-Math.cos(a)*r+q[2]*5,0,0,0,q[3]*5,q[4]*5,q[5]*5),col:mix3(hex('#ffffff'),E.hor,.15),mat:[20,.1,.5,.45],cast:false})}}}
+function addProp(kind,x,y,z,sc,ry,c){const R=trs(x,y,z,0,ry||0,0,sc,sc,sc);for(const q of PK[kind](c)){statics.push({mesh:M[q[0]],M:mul(R,trs(q[1],q[2],q[3],q[10]||0,q[11]||0,q[9]||0,q[4],q[5],q[6])),col:hex(q[7]),mat:MAT[q[8]],cast:true})}}
 // Sandbox arena (GoreBox-style): flat concrete test map, grey walls, crates, barrels, ramps, platforms. No trees or clouds.
 function buildArena(kind){
  if(kind==='arena')return buildSandbox();
  const B=(x,y,z,sx,sy,sz,c,mat,ry=0)=>statics.push({mesh:M.box,M:trs(x,y+sy,z,0,ry,0,sx,sy,sz),col:hex(c),mat:MAT[mat||'matte'],cast:true});
  const Cy=(x,y,z,r,h,c,mat)=>statics.push({mesh:M.cyl,M:trs(x,y+h,z,0,0,0,r,h,r),col:hex(c),mat:MAT[mat||'matte'],cast:true});
  const Tr=(x,z,h,c1,c2)=>{if(M.pohon_bark){const k=h*1.5,r=(x*7.3+z*3.1)%6.283;statics.push({mesh:M.pohon_bark,M:trs(x,0,z,0,r,0,k,k,k),col:hex(c1),mat:MAT.matte,cast:true},{mesh:M.pohon_leaves,M:trs(x,0,z,0,r,0,k,k,k),col:hex(c2),mat:MAT.soft,cast:true});return}Cy(x,0,z,.22,h*.5,c1,'matte');B(x,h,z,.9,.9,.9,c2,'matte')};   // tree: low-poly model, voxel fallback
- const barrel=(x,z,c)=>{Cy(x,0,z,.42,.58,c,'shiny');Cy(x,.55,z,.435,.04,'#222','matte')};
- const crate=(x,y,z,s,ry)=>{B(x,y,z,s,s,s,'#b8874f','soft',ry);B(x,y,z,s*1.03,s*.12,s*1.03,'#8a6034','soft',ry)};
+ const barrel=(x,z,c)=>addProp('barrel',x,0,z,1.2,0,c);
+ const crate=(x,y,z,s,ry)=>addProp('crate',x,y,z,s*2.25,ry);
  if(kind==='void'){ // Canvas > Void: nothing but a floor with a faint grid
   for(let i=-10;i<=10;i++){statics.push({mesh:M.box,M:trs(i*2,.012,-4,0,0,0,.03,.004,24),col:hex('#7d8286'),mat:MAT.matte,cast:false});statics.push({mesh:M.box,M:trs(0,.012,-4+i*2,0,0,0,24,.004,.03),col:hex('#7d8286'),mat:MAT.matte,cast:false})}
   crate(-6,0,-8,.9,.3);barrel(-4.8,-8,'#c0392b');return}
@@ -484,10 +522,10 @@ function buildSandbox(){
  // far wall panels
  for(let i=-6;i<=6;i++)B(i*4,0,-23.5,.06,2.2,.1,trim);
  // wooden crates (some stacked)
- const crate=(x,y,z,s,ry)=>{B(x,y,z,s,s,s,wood,'soft',ry);B(x,y,z,s*1.03,s*.12,s*1.03,woodD,'soft',ry);B(x,y+s*1.88,z,s*1.03,s*.12,s*1.03,woodD,'soft',ry)};
+ const crate=(x,y,z,s,ry)=>addProp('crate',x,y,z,s*2.25,ry);
  crate(-7,0,-8,.9,.3);crate(-5.6,0,-8.6,.7,-.2);crate(-6.4,1.8,-8.2,.6,.5);crate(8,0,-9,1,.1);crate(9.6,0,-8.2,.75,.4);crate(5.5,0,-12,.8,-.3);crate(-11,0,-12,1.1,.2);
  // barrels (red, blue, yellow)
- [[-3.2,-7.5,'#c0392b'],[-2.3,-8.2,'#c0392b'],[3.4,-8,'#2f6fb5'],[11,-6,'#e8b923'],[-9.6,-5.2,'#2f6fb5'],[2.1,-13,'#c0392b']].forEach(([x,z,c])=>{Cy(x,0,z,.42,.58,c,'shiny');Cy(x,.55,z,.435,.04,'#222','matte');Cy(x,1.0,z,.435,.04,'#222','matte')});
+ [[-3.2,-7.5,'#c0392b'],[-2.3,-8.2,'#c0392b'],[3.4,-8,'#2f6fb5'],[11,-6,'#e8b923'],[-9.6,-5.2,'#2f6fb5'],[2.1,-13,'#c0392b']].forEach(([x,z,c])=>addProp('barrel',x,0,z,1.2,0,c));
  // concrete blocks, ramp and raised platform to climb on
  B(0,0,-14,3.2,.6,1.8,'#8b9096');B(0,1.2,-14,2.2,.6,1.3,'#80858a');
  B(-14,0,-6,2,.45,3,'#858a8f');B(14,0,-4,2.6,.8,2,'#858a8f');
