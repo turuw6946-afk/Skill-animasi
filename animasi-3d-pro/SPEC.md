@@ -83,6 +83,10 @@ Properti:
 
 Properti `"k": "tree"` dan pohon dekor lingkungan memakai model `assets/pohon.json` (batang + daun, daun mengikuti warna lingkungan atau `c` pada properti). Dibuat ulang dengan `python3 scripts/build_tree.py --obj assets/source/Lowpoly_tree_sample.obj`. Contoh: `examples/pohon-demo.json`. Tanpa berkas itu, renderer memakai pohon bola lama.
 
+### Rumput dan tanah
+
+Lingkungan berumput (`day`, `sunset`, `night`, `gorebox_plains`) memakai tanah dengan variasi nyata: rumput bercorak (bagian kering, gerombol gelap, serat daun), bercak tanah coklat berkerikil, relief mikro yang menangkap cahaya, dan ribuan helai rumput 3D low-poly. Arena beton, dermaga, dan salju tetap bersih tanpa rumput. Hanya WebGL.
+
 ### Gerak karakter
 
 Jalan/lari memakai profil kecepatan trapesium: langsung berangkat, melaju stabil, lalu mengerem singkat (tidak ada start lambat yang terlihat ragu). Badan langsung menghadap arah jalan; lutut dan siku sedikit menekuk saat diam.

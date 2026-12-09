@@ -49,7 +49,7 @@ const FSS=`#version 300 es
 precision highp float;void main(){}`;
 const FS=`#version 300 es
 precision highp float;precision highp sampler2DShadow;in vec3 vW,vN;in vec4 vL;out vec4 o;
-uniform vec3 uCol,uCol2,uCam,uL,uSun,uSky,uGrd,uFog,uZen;uniform vec4 uMat;uniform float uFogD,uTime,uStars,uSoft;uniform int uKind,uNOcc;uniform vec4 uOcc[28];uniform vec2 uRes;uniform sampler2DShadow uSh;
+uniform vec3 uCol,uCol2,uCam,uL,uSun,uSky,uGrd,uFog,uZen;uniform vec4 uMat;uniform float uFogD,uTime,uStars,uSoft;uniform int uKind,uNOcc;uniform vec4 uOcc[28];uniform vec2 uRes;uniform sampler2DShadow uSh;uniform float uGrass,uSoil;uniform vec3 uSoilC;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return vn(p)*.55+vn(p*2.03)*.28+vn(p*4.1)*.17;}
@@ -63,7 +63,26 @@ void main(){
   if(uStars>0.&&y>0.){vec2 sp=floor(d.xz/(y+.1)*60.);float st=step(.992,h21(sp));c+=vec3(st)*uStars*smoothstep(.05,.3,y)*(.6+.4*sin(uTime*2.+h21(sp+3.)*30.));}
   o=vec4(pow(aces(c*.9),vec3(1./2.2)),1.);return;}
  vec3 N=normalize(vN);vec3 base=uCol;
- if(uKind==1){N=vec3(0,1,0);vec2 g=vW.xz;float n=fbm(g*.28);float m=fbm(g*1.6+7.);base=mix(uCol,uCol2,smoothstep(.3,.75,n))*(.93+.14*m);base=mix(base,base*1.18+.03,smoothstep(6.,2.5,length(g-vec2(0.,-.5)))*.6);base*=.96+.04*sin(g.x*1.1+n*3.);}
+ if(uKind==1){N=vec3(0,1,0);vec2 g=vW.xz;float dist=length(uCam-vW);float lod=1.-smoothstep(5.,34.,dist);
+  float n=fbm(g*.28);float m=fbm(g*1.6+7.);
+  vec3 grass=mix(uCol,uCol2,smoothstep(.3,.75,n))*(.93+.14*m);
+  // sun-dried patches, darker clumps, stretched blade grain and fine speckle (fade with distance to avoid shimmer)
+  grass=mix(grass,grass*vec3(1.2,1.1,.6)+vec3(.02,.01,0.),smoothstep(.6,.84,fbm(g*.16+11.))*uGrass);
+  grass*=mix(1.,.74+.5*fbm(g*.9+3.),uGrass);
+  float bl=vn(vec2(g.x*42.,g.y*6.5))*.5+vn(vec2(g.x*19.+5.,g.y*3.2))*.5;
+  grass*=mix(1.,.8+.4*bl,lod*(.35+.65*uGrass));
+  grass*=1.+(h21(floor(g*70.))-.5)*.22*lod;
+  // bare soil: irregular patches with pebbles, cracks and a damp dark rim; grass thins out towards the edge
+  float sn=fbm(g*.3+20.)*.8+fbm(g*1.3+4.)*.35;float sm=smoothstep(.57,.65,sn)*clamp(uSoil*1.6,0.,1.);
+  vec3 soil=uSoilC*(.78+.5*fbm(g*3.2+9.))*(.9+.2*vn(g*18.));
+  float pb=step(.93,h21(floor(g*26.)));soil=mix(soil,soil*1.45+.04,pb*lod);
+  soil*=1.-.3*smoothstep(.1,.0,abs(sn-.65))*step(.57,sn);
+  base=mix(grass,soil,sm);
+  base=mix(base,base*1.18+.03,smoothstep(6.,2.5,length(g-vec2(0.,-.5)))*.6);
+  base*=.96+.04*sin(g.x*1.1+n*3.);
+  // micro relief so the light catches blades and clods
+  float e=.06,fs=mix(9.,5.,sm),h0=fbm(g*fs),hx=fbm((g+vec2(e,0.))*fs),hz=fbm((g+vec2(0.,e))*fs);
+  N=normalize(vec3((h0-hx)*.55*lod,1.,(h0-hz)*.55*lod)); if(lod<.01)N=vec3(0,1,0);}
  vec3 sp=vL.xyz/vL.w*.5+.5;float sh=0.;float tx=uSoft/2048.;float rot=6.2831*h21(gl_FragCoord.xy);
  for(int i=0;i<20;i++){float r=sqrt((float(i)+.5)/20.),a=float(i)*2.39996+rot;vec2 off=vec2(cos(a),sin(a))*r*tx;sh+=texture(uSh,vec3(sp.xy+off,sp.z-.0012));}
  sh/=20.;if(sp.x<0.||sp.x>1.||sp.y<0.||sp.y>1.)sh=1.;
@@ -87,15 +106,15 @@ const ENV={
  day:{zen:'#3d8fe0',hor:'#cfeeff',g1:'#79cc4a',g2:'#5fb53a',sun:'#fff1d6',si:2.5,dir:[.55,.8,.4],sky:'#9fd0ff',gr:'#6f9a45',ai:.62,fog:.0065,tree:'#3fae4d',stars:0},
  sunset:{zen:'#5b4fc9',hor:'#ff9f7a',g1:'#7fb64a',g2:'#659a3e',sun:'#ffb98a',si:2.1,dir:[-.75,.4,.5],sky:'#c9a2e0',gr:'#7a5f8a',ai:.6,fog:.007,tree:'#4f9b4a',stars:0},
  night:{zen:'#070b2e',hor:'#2d3c8c',g1:'#2e6e5c',g2:'#25594d',sun:'#a8c0ff',si:1.25,dir:[-.4,.75,.5],sky:'#6a7fe0',gr:'#1f3a40',ai:.55,fog:.008,tree:'#1f6a5a',stars:1.2},
- candy:{zen:'#ff8fdc',hor:'#fff2c2',g1:'#a8f0c8',g2:'#8fe0b4',sun:'#fff0f6',si:2.4,dir:[.5,.8,.45],sky:'#ffd0f0',gr:'#d8a0c8',ai:.7,fog:.006,tree:'#ff9ecb',stars:0},
- gorebox:{zen:'#7d8fa3',hor:'#c9d3dc',g1:'#80858a',g2:'#6e7378',sun:'#f4f6f8',si:2.1,dir:[.45,.85,.3],sky:'#b6c3d1',gr:'#6b7076',ai:.62,fog:.005,tree:'#8a8d90',stars:0,arena:'arena'},
- gorebox_void:{zen:'#8ea0b4',hor:'#dfe6ec',g1:'#9a9ea2',g2:'#8a8e92',sun:'#ffffff',si:2.1,dir:[.4,.85,.35],sky:'#c4d0dc',gr:'#80868c',ai:.7,fog:.004,tree:'#999',stars:0,arena:'void'},
- gorebox_plains:{zen:'#4f93e0',hor:'#cfe8ff',g1:'#6fbf4a',g2:'#5fae3f',sun:'#fff4d6',si:2.5,dir:[.5,.8,.3],sky:'#8cc4f4',gr:'#4f8f3a',ai:.62,fog:.004,tree:'#3f8f3a',stars:0,arena:'plains'},
- gorebox_desert:{zen:'#5aa0e6',hor:'#f6e7c6',g1:'#e0c07a',g2:'#d3b268',sun:'#fff0c8',si:2.8,dir:[.5,.85,.2],sky:'#9ccbf2',gr:'#b8934f',ai:.6,fog:.005,tree:'#8a6a38',stars:0,arena:'desert'},
- gorebox_snow:{zen:'#7fa6d4',hor:'#eef4fb',g1:'#f1f5fa',g2:'#dfe8f2',sun:'#fffaf0',si:2.1,dir:[.4,.8,.4],sky:'#b9d2ec',gr:'#aab8c8',ai:.8,fog:.006,tree:'#9fb4c8',stars:0,arena:'snow'},
- gorebox_dock:{zen:'#6e9cc8',hor:'#d5e3ee',g1:'#3f7fa6',g2:'#37739a',sun:'#fff4de',si:2.3,dir:[.45,.8,.3],sky:'#a8c8e4',gr:'#2e6486',ai:.62,fog:.005,tree:'#6b4a2a',stars:0,arena:'dock'},
- gorebox_pillars:{zen:'#6a5d78',hor:'#c9bfd0',g1:'#8b8590',g2:'#7a747f',sun:'#ffe9d0',si:2,dir:[.4,.7,.3],sky:'#a89cb4',gr:'#6a6470',ai:.62,fog:.008,tree:'#7a7480',stars:0,arena:'pillars'},
- snow:{zen:'#7fb0e6',hor:'#edf5ff',g1:'#f6faff',g2:'#dfe9f6',sun:'#fff8ee',si:2.3,dir:[.5,.7,.5],sky:'#c4dcff',gr:'#a4b6d4',ai:.7,fog:.008,tree:'#3f8f6a',stars:0}};
+ candy:{zen:'#ff8fdc',hor:'#fff2c2',g1:'#a8f0c8',g2:'#8fe0b4',sun:'#fff0f6',si:2.4,dir:[.5,.8,.45],sky:'#ffd0f0',gr:'#d8a0c8',ai:.7,fog:.006,tree:'#ff9ecb',stars:0,grass:.3,soil:0},
+ gorebox:{zen:'#7d8fa3',hor:'#c9d3dc',g1:'#80858a',g2:'#6e7378',sun:'#f4f6f8',si:2.1,dir:[.45,.85,.3],sky:'#b6c3d1',gr:'#6b7076',ai:.62,fog:.005,tree:'#8a8d90',stars:0,arena:'arena',grass:0,soil:0},
+ gorebox_void:{zen:'#8ea0b4',hor:'#dfe6ec',g1:'#9a9ea2',g2:'#8a8e92',sun:'#ffffff',si:2.1,dir:[.4,.85,.35],sky:'#c4d0dc',gr:'#80868c',ai:.7,fog:.004,tree:'#999',stars:0,arena:'void',grass:0,soil:0},
+ gorebox_plains:{zen:'#4f93e0',hor:'#cfe8ff',g1:'#6fbf4a',g2:'#5fae3f',sun:'#fff4d6',si:2.5,dir:[.5,.8,.3],sky:'#8cc4f4',gr:'#4f8f3a',ai:.62,fog:.004,tree:'#3f8f3a',stars:0,arena:'plains',grass:1,soil:.6},
+ gorebox_desert:{zen:'#5aa0e6',hor:'#f6e7c6',g1:'#e0c07a',g2:'#d3b268',sun:'#fff0c8',si:2.8,dir:[.5,.85,.2],sky:'#9ccbf2',gr:'#b8934f',ai:.6,fog:.005,tree:'#8a6a38',stars:0,arena:'desert',grass:.2,soil:0},
+ gorebox_snow:{zen:'#7fa6d4',hor:'#eef4fb',g1:'#f1f5fa',g2:'#dfe8f2',sun:'#fffaf0',si:2.1,dir:[.4,.8,.4],sky:'#b9d2ec',gr:'#aab8c8',ai:.8,fog:.006,tree:'#9fb4c8',stars:0,arena:'snow',grass:.15,soil:0},
+ gorebox_dock:{zen:'#6e9cc8',hor:'#d5e3ee',g1:'#3f7fa6',g2:'#37739a',sun:'#fff4de',si:2.3,dir:[.45,.8,.3],sky:'#a8c8e4',gr:'#2e6486',ai:.62,fog:.005,tree:'#6b4a2a',stars:0,arena:'dock',grass:0,soil:0},
+ gorebox_pillars:{zen:'#6a5d78',hor:'#c9bfd0',g1:'#8b8590',g2:'#7a747f',sun:'#ffe9d0',si:2,dir:[.4,.7,.3],sky:'#a89cb4',gr:'#6a6470',ai:.62,fog:.008,tree:'#7a7480',stars:0,arena:'pillars',grass:0,soil:0},
+ snow:{zen:'#7fb0e6',hor:'#edf5ff',g1:'#f6faff',g2:'#dfe9f6',sun:'#fff8ee',si:2.3,dir:[.5,.7,.5],sky:'#c4dcff',gr:'#a4b6d4',ai:.7,fog:.008,tree:'#3f8f6a',stars:0,grass:.2,soil:0}};
 // ---------- scene state ----------
 const MAT={clay:[40,.28,.35,0],shiny:[110,.7,.45,0],matte:[12,.06,.22,0],glow:[1,0,0,.95],soft:[20,.12,.5,0],wall:[24,.08,.35,.22]};
 let E,items=[],statics=[],occ=[],chars={},props={},parts=[],evs=[],evI=0,sfx=[],cam={p:[0,3,10],t:[0,1,0],fov:.8,vp:null,roll:0,shot:null,shake:0,u:0},M={};
@@ -390,13 +409,23 @@ function setup(spec){SPEC=spec;FPS=spec.fps||30;W=spec.w;H=spec.h;cv.width=W;cv.
  shTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,shTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SH,SH,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
  shFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shTex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- const e=ENV[spec.env]||ENV.day;E={...e,zen:hex(e.zen),hor:hex(e.hor),g1:hex(e.g1),g2:hex(e.g2),sun:sc3(hex(e.sun),e.si),sky:sc3(hex(e.sky),e.ai),gr:sc3(hex(e.gr),e.ai*.8),dir:nrm(e.dir)};
+ const e=ENV[spec.env]||ENV.day;E={...e,grass:e.grass??.85,soil:e.soil??.5,soilc:hex(e.soilc||"#6a4426"),zen:hex(e.zen),hor:hex(e.hor),g1:hex(e.g1),g2:hex(e.g2),sun:sc3(hex(e.sun),e.si),sky:sc3(hex(e.sky),e.ai),gr:sc3(hex(e.gr),e.ai*.8),dir:nrm(e.dir)};
  for(const[mn,asset]of Object.entries(spec.models||{})){if(asset.parts)DOLLS[mn]=dollMeshes(asset);else if(mn==='pohon')for(const[rn,m]of Object.entries(asset.meshes)){const P=[],I=[],n=m.p.length/3;for(let i=0;i<n;i++){P.push(m.p[i*3],m.p[i*3+1],m.p[i*3+2],m.n[i*3],m.n[i*3+1],m.n[i*3+2]);I.push(i)}M['pohon_'+rn]=mk(P,I)}}
  for(const[n,o]of Object.entries(spec.cast||{})){if(o.model&&o.model!=='chibi'&&!DOLLS[o.model])throw new Error('model '+o.model+' tidak ada di timeline (spec.models)');chars[n]=(o.model&&o.model!=='chibi')?new CharM(n,o):new Char(n,o)}
  for(const[n,o]of Object.entries(spec.props||{}))props[n]=new Prop(n,o);
  evs=(spec.events||[]).slice().sort((a,b)=>a.t-b.t);
  buildDecor(e);sim.speech=spec.speech||[];cam.shot=null}
+// Low-poly grass tufts: thousands of blades merged into three meshes (one per tone) so it stays cheap to draw.
+function grassTufts(e,count,xr,z0,z1){
+ const tones=[mix3(hex(e.g1),[0,0,0],.38),mix3(hex(e.g2),[0,0,0],.25),mix3(hex(e.g1),[.8,.75,.2],.12)],P=[[],[],[]],I=[[],[],[]];
+ for(let i=0;i<count;i++){const k=i%3,x=(rnd()*2-1)*xr,z=z0+(z1-z0)*Math.pow(rnd(),.85),n=3+(rnd()*3|0),sz=.7+rnd()*.7;
+  for(let b=0;b<n;b++){const a=rnd()*6.283,ox=(rnd()-.5)*.22,oz=(rnd()-.5)*.22,w=.017*sz,h=(.1+rnd()*.24)*sz,lean=(rnd()-.3)*.18*sz,c=Math.cos(a),sn=Math.sin(a);
+   const bx=x+ox,bz=z+oz,v=[[bx-c*w,0,bz+sn*w],[bx+c*w,0,bz-sn*w],[bx+sn*lean,h,bz+c*lean]];
+   const nx=sn*.35,nz=c*.35,len=Math.hypot(nx,1,nz),base=P[k].length/6;
+   for(const q of v)P[k].push(q[0],q[1],q[2],nx/len,1/len,nz/len);I[k].push(base,base+1,base+2)}}
+ for(let k=0;k<3;k++)if(I[k].length)statics.push({mesh:mk(P[k],I[k]),M:trs(0,0,0,0,0,0,1,1,1),col:tones[k],mat:MAT.matte,cast:false})}
 function buildDecor(e){statics=[];_s=11;const tc=hex(e.tree);
+ if((e.grass??.85)>.5)grassTufts(e,e.arena?2500:6000,e.arena?16:20,-22,8);
  if(e.arena){buildArena(e.arena);return}
  const add=(k,x,z,s,c,ry=0)=>{const P=PK[k](c);for(const q of P){const col=hex(q[7]);const mm=trs(q[1]*s,q[2]*s,q[3]*s,q[10]||0,q[11]||0,q[9]||0,q[4]*s,q[5]*s,q[6]*s);statics.push({mesh:M[q[0]],M:mul(trs(x,0,z,0,ry,0,1,1,1),mm),col:(k==='tree'&&(q[0]==='sph'||q[0]==='pohon_leaves'))?tc:col,mat:MAT[q[8]],cast:true})}};
  const taken=Object.values(SPEC.props||{}).map(p=>p.at||[0,0]);
@@ -493,7 +522,7 @@ function render(){
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shTex);gl.uniform1i(U(gP,'uSh'),0);
  const dr=(mesh,Mx,col,mat,kind)=>{gl.uniform1i(U(gP,'uKind'),kind);gl.uniformMatrix4fv(U(gP,'uM'),false,Mx);gl.uniform3fv(U(gP,'uCol'),col);gl.uniform4fv(U(gP,'uMat'),mat);gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.n,gl.UNSIGNED_INT,0)};
  gl.disable(gl.DEPTH_TEST);gl.uniform3fv(U(gP,'uCol2'),E.g2);dr(M.sph,trs(cp[0],cp[1],cp[2],0,0,0,200,200,200),[1,1,1],MAT.matte,2);gl.enable(gl.DEPTH_TEST);
- gl.uniform3fv(U(gP,'uCol2'),E.g2);dr(M.box,trs(0,-.5,0,0,0,0,260,.5,260),E.g1,MAT.matte,1);
+ gl.uniform3fv(U(gP,'uCol2'),E.g2);gl.uniform1f(U(gP,'uGrass'),E.grass);gl.uniform1f(U(gP,'uSoil'),E.soil);gl.uniform3fv(U(gP,'uSoilC'),E.soilc);dr(M.box,trs(0,-.5,0,0,0,0,260,.5,260),E.g1,MAT.matte,1);
  for(const it of statics)dr(it.mesh,it.M,it.col,it.mat,0);
  for(const it of items)dr(it.mesh,it.M,it.col,it.mat,0)}
 window.boot=s=>{setup(s);return true};window.simFrame=f=>{sim(f)};window.renderFrame=()=>{render();return 1};window.getSfx=()=>sfx;
