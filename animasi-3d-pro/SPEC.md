@@ -89,6 +89,11 @@ Lingkungan berumput (`day`, `sunset`, `night`, `gorebox_plains`) memakai tanah d
 
 ### Gerak karakter
 
+- **Memegang barang** (`hold`/`drop`): barang terbang melengkung ke tangan, lengan terangkat ke depan dengan siku menekuk dan ayunannya mengecil. `drop` menjatuhkan barang ke tanah, dan karakter lain bisa langsung `hold` barang yang sama. Contoh: `examples/ambil-barang-demo.json`.
+- **Postur diam:** berat badan bergeser ke satu kaki (lutut lain menekuk), badan bernapas, dan kepala sedikit bergoyang.
+- **Bicara:** lengan bebas ikut memberi isyarat kecil mengikuti suara. Pendengar menoleh ke pembicara dan pembicara menoleh ke lawan bicara terdekat.
+- **Posisi:** karakter yang diam dan terlalu dekat otomatis bergeser pelan supaya tidak menumpuk.
+
 Jalan/lari memakai profil kecepatan trapesium: langsung berangkat, melaju stabil, lalu mengerem singkat (tidak ada start lambat yang terlihat ragu). Badan langsung menghadap arah jalan; lutut dan siku sedikit menekuk saat diam.
 
 ### Model cowok dan cewek (karakter 3D)

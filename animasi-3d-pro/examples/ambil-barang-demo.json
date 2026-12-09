@@ -1,0 +1,73 @@
+{
+ "title": "Cowok dan Cewek di Arena",
+ "env": "day",
+ "mood": "fun",
+ "voice": "ardi",
+ "cast": {
+  "rafi": {
+   "model": "cowok",
+   "shirt": "merah",
+   "pants": "jeans",
+   "at": [
+    -1.6,
+    0.6
+   ],
+   "hide": true
+  },
+  "sinta": {
+   "model": "cewek",
+   "shirt": "pink",
+   "pants": "hitam",
+   "hair_c": "hitam",
+   "sleeves": "pendek",
+   "at": [
+    0,
+    0
+   ],
+   "hide": true
+  },
+  "dina": {
+   "model": "cewek",
+   "shirt": "biru muda",
+   "pants": "khaki",
+   "pants_style": "pendek",
+   "skin": "sawo",
+   "at": [
+    1.6,
+    0.6
+   ],
+   "hide": true
+  }
+ },
+ "shots": [
+  {
+   "say": "Wah, ada kotak hadiah! Aku ambil ya.",
+   "cam": "wide",
+   "do": [
+    "rafi pop",
+    "sinta pop",
+    "dina pop",
+    "sinta go 0.9 0.9 1.4",
+    "sinta hold kotak"
+   ]
+  },
+  {
+   "say": "Ini untuk kamu, Rafi. Jaga baik-baik!",
+   "cam": "wide",
+   "do": [
+    "sinta go -0.6 0.6 1.6",
+    "sinta drop",
+    "rafi hold kotak"
+   ]
+  }
+ ],
+ "props": {
+  "kotak": {
+   "k": "gift",
+   "at": [
+    0.9,
+    0.4
+   ]
+  }
+ }
+}
