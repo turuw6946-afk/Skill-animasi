@@ -261,54 +261,62 @@ function dollMeshes(asset){const out={};
  return out}
 const SMILE={happy:.5,love:.45,smug:.4,evil:.55,neutral:.1,sad:-.55,angry:-.3,shock:0,sleepy:.05};
 class CharM extends Char{
+ // 3D doll (cowok/cewek). The pose is computed from anatomy: thigh + knee, shoulder + elbow, hip lean, with the feet
+ // kept on the ground (the body drops/rises as the legs open and close), so a step reads as a real step.
  constructor(n,o){super(n,o);const f=o.outfit||{};this.mn=o.model;this.A=SPEC.models[this.mn];this.D=DOLLS[this.mn];this.fem=this.mn==='cewek';
   this.cl={skin:hex(f.skin||'#ffdaba'),hair:hex(f.hair||'#63421f'),shirt:hex(f.shirt||'#9e9e9e'),pants:hex(f.pants||'#444444'),shoes:hex(f.shoes||'#51341f'),trim:hex('#161616')};
   this.cl.pants_lower=f.shorts?this.cl.skin:this.cl.pants;this.cl.sleeve=f.short_sleeve?this.cl.skin:this.cl.shirt;
   this.trk=(SPEC.faces||{})[n]||null;this.k={}}
- // Every limb angle runs through a critically damped spring, so poses ease in and out instead of snapping.
+ // Smoothing: every angle goes through a critically damped spring so poses ease instead of snapping.
  sm(n,g,f,z,dt){const s=this.k[n]||(this.k[n]=[g,0]);this.k[n]=spr(s[0],s[1],g,f,z,dt);return this.k[n][0]}
- step(dt){super.step(dt);const m=this.m,lv=this.lookVec();
-  this.sm('ga',cl(this.spd/2.2,0,1.5),6,1,dt);
-  this.sm('ar',m.arm,9,1,dt);this.sm('al',m.arml,9,1,dt);this.sm('sr',m.arms,8,.9,dt);this.sm('sl',m.armls,8,.9,dt);
-  this.sm('hy',lv[0]*.45,6,.85,dt);this.sm('hp',-lv[1]*.3,6,.85,dt);
-  this.sm('lean',m.lean+m.pitch,7,.9,dt);this.sm('bx',m.x,9,1,dt);this.sm('by',m.y,10,1,dt);
-  this.sm('mo',cl(Math.max(m.mouth,0),0,1),22,.9,dt);
+ step(dt){super.step(dt);const m=this.m,lv=this.lookVec(),run=this.spd>2.8;
+  this.sm('ga',cl(this.spd/2.1,0,1.7),8,1,dt);
+  this.sm('ar',m.arm,10,1,dt);this.sm('al',m.arml,10,1,dt);this.sm('sr',-m.arms,9,.95,dt);this.sm('sl',-m.armls,9,.95,dt);
+  this.sm('hy',lv[0]*.5,7,.9,dt);this.sm('hp',-lv[1]*.3,7,.9,dt);
+  this.sm('lean',-m.lean*1.3,8,.95,dt);this.sm('bx',m.x,10,1,dt);this.sm('by',m.y,12,1,dt);
   this.sm('hk',this.hold?1:0,8,.95,dt);
   const tr=this.trk,fi=tr?Math.min(tr.open.length-1,Math.max(0,Math.round(T*FPS))):0;this.sm('sp',tr?tr.open[fi]:0,9,1,dt)}
  build(){const m=this.m,sc=this.sc,fx=FACE[this.face]||FACE.happy;const k=this.pop*this.vis;if(k<.01)return;
-  const K=n=>this.k[n]?this.k[n][0]:0,ga=K('ga'),sy=1+this.q,sxz=1/Math.sqrt(Math.max(.3,sy)),ph=this.ph;
-  const D=this.D,C=this.cl,A=this.A,J=A.joints,F=A.face,S=M.sph,hasLow=!!D.arm_l_low;
-  const breath=Math.sin(T*1.7+this.seed)*.006*(1-.7*cl(ga,0,1)),shift=Math.sin(T*.55+this.seed)*(1-cl(ga*2,0,1));
-  const R=trs(this.p[0]+K('bx'),this.p[1]+this.y+K('by')+Math.abs(Math.sin(ph))*.05*ga,this.p[2],(this.o.pitch0||0)+K('lean'),this.yaw+m.yaw,this.roll+Math.sin(ph)*.035*ga+shift*.012,sxz*sc*k,sy*sc*k,sxz*sc*k);
+  const K=n=>this.k[n]?this.k[n][0]:0,w=K('ga'),run=w>1.25,sy=1+this.q,sxz=1/Math.sqrt(Math.max(.3,sy)),ph=this.ph;
+  const D=this.D,C=this.cl,A=this.A,J=A.joints,F=A.face,S=M.sph,hasLow=!!D.arm_l_low,hipY=J.hip_y;
+  const idl=1-cl(w*2,0,1),stance=Math.sin(T*.33+this.seed*1.7)*idl,breath=Math.sin(T*1.7+this.seed);
   const part=(Mx,pn)=>{const d=D[pn];if(!d)return;for(const[rn,mesh]of Object.entries(d.ms))push(mesh,Mx,C[rn],rn==='shoes'||rn==='hair'?'clay':'soft')};
-  const hy=J.hip_y,tw=Math.sin(ph)*.07*ga+shift*.02;
-  // Upper body twists against the hips while walking and rises slightly with each breath.
-  const U=mul(mul(R,trs(shift*.012,hy+breath,0,0,tw,0,1,1,1)),trs(0,-hy,0,0,0,0,1,1,1));
+  // ---- legs: thigh angle a (forward +) and knee flex kf (backward +) per side ----
+  const Lt=hipY-J.knee_y,Ls=J.knee_y;const leg={};let low=1e9;
+  for(const sd of[1,-1]){const fi=ph+(sd>0?0:Math.PI),s1=Math.sin(fi),c1=Math.cos(fi);
+   let a=(run?.82:.5)*w*(run?.7:1)*s1*(w>.05?1:0),kf=.05+.04*idl;
+   if(w>.05)kf+=(run?1.0:.8)*Math.min(w,1.3)*Math.pow(Math.max(0,Math.cos(fi-.3)),2)+.12*w*Math.max(0,-s1);   // swing flex + loading
+   a+=stance*sd*.06;kf+=Math.max(0,stance*sd)*.14;
+   const foot=hipY-Lt*Math.cos(a)-Ls*Math.cos(a-kf);leg[sd]={a,kf,foot};low=Math.min(low,foot)}
+  const drop=-Math.max(0,low);       // lower the body until the lowest foot touches the ground
+  const R=trs(this.p[0]+K('bx')+stance*.012,this.p[1]+this.y+K('by')+drop*sc*0+drop,this.p[2],(this.o.pitch0||0)+m.pitch,this.yaw+m.yaw,this.roll+stance*.02+Math.sin(ph)*.03*w,sxz*sc*k,sy*sc*k,sxz*sc*k);
   occ.push([...vtx(R,0,1.0,0),.36*sc]);
+  for(const sd of[1,-1]){const pn=sd>0?'leg_l':'leg_r',P=D[pn].pivot,L=leg[sd];
+   const Lg=mul(R,trs(P[0],P[1],P[2],-L.a,0,0,1,1,1));part(Lg,pn);
+   if(D[pn+'_low']){const Q=D[pn+'_low'].pivot;part(mul(Lg,trs(Q[0]-P[0],Q[1]-P[1],Q[2]-P[2],L.kf,0,0,1,1,1)),pn+'_low')}}
+  // ---- spine: lean forward from the hips, twist against the legs, breathe ----
+  const lean=K('lean')+(run?.06:0)*w/1.7+.012*breath*idl,tw=Math.sin(ph)*(run?.12:.07)*Math.min(w,1.4)+stance*.03;
+  const U=mul(mul(R,trs(0,hipY,0,lean,tw,stance*-.02,1,1,1)),trs(0,-hipY+breath*.003,0,0,0,0,1,1,1));
   part(U,'torso');
-  // Legs: swing from the hip; the knee bends on the way forward and the foot lifts.
-  const pl=Math.sin(ph)*.5*ga,idl=1-cl(ga*2,0,1),stance=Math.sin(T*.33+this.seed*1.7);
-  for(const sd of[1,-1]){const pn=sd>0?'leg_l':'leg_r',P=D[pn].pivot,swing=pl*sd,fwd=Math.max(0,Math.cos(ph)*sd);
-   const Lg=mul(R,trs(P[0],P[1]+Math.max(0,-Math.sin(ph)*sd)*.04*ga,P[2],swing+stance*sd*.07*idl,0,0,1,1,1));part(Lg,pn);
-   if(D[pn+'_low']){const Q=D[pn+'_low'].pivot;part(mul(Lg,trs(Q[0]-P[0],Q[1]-P[1],Q[2]-P[2],.07+.05*cl(ga,0,1)+fwd*.8*ga+Math.max(0,stance*sd)*.16*idl,0,0,1,1,1)),pn+'_low')}}
-  // Arms hang down from the T-pose; the opposite arm swings with each leg and the elbow bends with the swing.
-  const idle=Math.sin(T*1.3+this.seed)*.035,as=Math.sin(ph)*.95*ga;this.hand=this.hand||[0,1,0];
-  const hk=K('hk'),gs=K('sp')*(1-cl(ga*2,0,1));
+  // ---- arms: shoulder flex g (forward +), outward angle, elbow flex e ----
+  const hk=K('hk'),gs=K('sp')*idl;this.hand=this.hand||[0,1,0];
+  const sh=Math.sin(ph);
   for(const sd of[1,-1]){const r=sd>0,pn=r?'arm_l':'arm_r',P=D[pn].pivot;
-   // Free arm: talking brings small beat gestures. Carrying arm: lifts forward, elbow bent, steadier than the swing.
-   const beat=gs*(r&&hk>.5?0:1),ph2=T*2.7+this.seed+(r?0:1.7);
-   let out=(r?K("ar"):K("al"))+.09+idle*(1-.5*cl(ga,0,1))+beat*.22*(.5+.5*Math.sin(ph2*1.3)),sw=(r?K('sr'):K('sl'))+as*sd*(r?1-.85*hk:1)-beat*(.45+.35*Math.sin(ph2));
-   if(r){out=lerp(out,.32,hk);sw=lerp(sw,-1.05,hk)}
-   const Ar=mul(U,trs(P[0],P[1],P[2],-sw,0,sd*(out-Math.PI/2),1,1,1));part(Ar,pn);
-   if(hasLow){const Q=D[pn+'_low'].pivot,flex=lerp(.2+Math.max(0,sw*sd)*.6+Math.abs(sw)*.3+Math.max(0,(r?K("ar"):K("al")))*.2+beat*.7*(.5+.5*Math.sin(ph2)),1.15,r?hk:0);
-    const Al=mul(Ar,trs(Q[0]-P[0],Q[1]-P[1],Q[2]-P[2],0,-sd*flex,0,1,1,1));part(Al,pn+'_low');
+   const walkG=-sd*(run?.95:.6)*Math.min(w,1.5)*sh;                       // opposite to the same-side leg
+   const beat=gs*(r&&hk>.5?0:1),ph2=T*2.6+this.seed+(r?0:1.9);
+   let g=(r?K('sr'):K('sl'))+walkG*(r&&hk>.5?.15:1)+beat*(.38+.3*Math.sin(ph2))+.05*breath*idl;
+   let out=(r?K('ar'):K('al'))+.1+beat*.2*Math.sin(ph2*1.3)+.03*Math.sin(T*1.1+this.seed+sd)*idl;
+   let e=.2+.06*Math.sin(T*1.3+this.seed+sd)*idl+Math.max(0,g)*.55+(run?.8:.0)*Math.min(1,w/1.7)+beat*.5*(.5+.5*Math.sin(ph2));
+   if(r){out=lerp(out,.3,hk);g=lerp(g,1.0,hk);e=lerp(e,1.15,hk)}
+   const Ar=mul(U,trs(P[0],P[1],P[2],-g,0,sd*(out-Math.PI/2),1,1,1));part(Ar,pn);
+   if(hasLow){const Q=D[pn+'_low'].pivot,Al=mul(Ar,trs(Q[0]-P[0],Q[1]-P[1],Q[2]-P[2],0,-sd*e,0,1,1,1));part(Al,pn+'_low');
     if(r)this.hand=vtx(Al,sd*(J.hand_reach-J.elbow_len)*.8,0,0)}
    else if(r)this.hand=vtx(Ar,J.hand_reach*.72,0,0)}
-  // Head follows what the character looks at with a slight lag; the eyes lead a little further.
+  // ---- head: follows the look target; keeps level while the body leans/twists ----
   const lv=this.lookVec(),P=D.head.pivot,tr=this.trk;
   const fi=tr?Math.min(tr.blink.length-1,Math.max(0,Math.round(T*FPS))):0;
   const blink=tr?tr.blink[fi]:0,topen=tr?tr.open[fi]:0,twide=tr?tr.wide[fi]:1;
-  const Hm=mul(U,trs(P[0],P[1]+breath*.5,P[2],K('hp')-tw*0+topen*.03+Math.sin(T*.8+this.seed)*.008,K('hy')-tw*.8+Math.sin(T*.9+this.seed)*.02,Math.sin(T*.6+this.seed)*.012-shift*.01,1,1,1));
+  const Hm=mul(U,trs(P[0],P[1]+breath*.002,P[2],K('hp')-lean*.7+topen*.025+Math.sin(T*.8+this.seed)*.01,K('hy')-tw*.9+Math.sin(T*.9+this.seed)*.02,Math.sin(T*.6+this.seed)*.01-stance*.015,1,1,1));
   part(Hm,'head');
   // Face on the flat front of the head.
   const W=F.width,H=F.skin_top-F.skin_bottom,pz=F.plane_z;

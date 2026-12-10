@@ -59,7 +59,7 @@ class FaceTests(unittest.TestCase):
 class AssetAndStoryTests(unittest.TestCase):
     def test_asset(self):
         asset = json.loads((ROOT / "assets" / "cowok.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(asset["parts"]), {"torso", "head", "arm_l", "arm_r", "leg_l", "leg_r"})
+        self.assertEqual(set(asset["parts"]), {"torso", "head", "arm_l", "arm_l_low", "arm_r", "arm_r_low", "leg_l", "leg_l_low", "leg_r", "leg_r_low"})
         for part in asset["parts"].values():
             for mesh in part["meshes"].values():
                 self.assertEqual(len(mesh["p"]), len(mesh["n"]))

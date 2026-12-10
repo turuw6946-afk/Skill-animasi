@@ -44,7 +44,7 @@ PALETTE_ROLES = {
     (81, 52, 35): "shoes",
 }
 REGIONS = ["skin", "hair", "shirt", "pants", "pants_lower", "shoes"]
-PARTS = ["torso", "head", "arm_l", "arm_r", "leg_l", "leg_r"]
+PARTS = ["torso", "head", "arm_l", "arm_l_low", "arm_r", "arm_r_low", "leg_l", "leg_l_low", "leg_r", "leg_r_low"]
 
 
 # ---------------------------------------------------------------- FBX reader
@@ -195,10 +195,14 @@ def bone_part(bone: str) -> str:
         name = name[2:]
     if name.startswith(("Head", "Neck")):
         return "head"
-    if name.startswith(("UpperArm", "Forearm", "Hand", "Finger")) and side:
+    if name.startswith("UpperArm") and side:
         return f"arm_{side}"
-    if name.startswith(("Thigh", "Calf", "Foot", "Toe")) and side:
+    if name.startswith(("Forearm", "Hand", "Finger")) and side:
+        return f"arm_{side}_low"  # elbow and below
+    if name.startswith("Thigh") and side:
         return f"leg_{side}"
+    if name.startswith(("Calf", "Foot", "Toe")) and side:
+        return f"leg_{side}_low"  # knee and below
     return "torso"
 
 
@@ -229,13 +233,14 @@ def convert(fbx_path: Path, texture_path: Path) -> dict[str, Any]:
     scale = HEIGHT / float(vertices[:, 2].max())
     engine = np.stack([vertices[:, 0], vertices[:, 2], -vertices[:, 1]], axis=1) * scale
 
-    for needed in ("B_Neck", "B_L_UpperArm", "B_L_Thigh", "B_L_Calf"):
+    for needed in ("B_Neck", "B_L_UpperArm", "B_L_Forearm", "B_L_Thigh", "B_L_Calf"):
         if needed not in bones:
             raise ValueError(f"Tulang {needed} tidak ditemukan di FBX.")
     neck = bones["B_Neck"] * scale
     shoulder = bones["B_L_UpperArm"] * scale
     hip = bones["B_L_Thigh"] * scale
     knee = bones["B_L_Calf"] * scale
+    elbow = bones["B_L_Forearm"] * scale
 
     triangles = defaultdict(lambda: defaultdict(list))  # part -> region -> list of (a, b, c)
     offset = 0
@@ -243,7 +248,7 @@ def convert(fbx_path: Path, texture_path: Path) -> dict[str, Any]:
         count = len(polygon)
         votes = Counter(bone_part(dominant[v]) for v in polygon)
         part = votes.most_common(1)[0][0]
-        calf_votes = sum(1 for v in polygon if dominant[v].removeprefix("B_")[2:].startswith("Calf") and part.startswith("leg"))
+        calf_votes = sum(1 for v in polygon if dominant[v].removeprefix("B_")[2:].startswith(("Calf", "Foot", "Toe")) and part.startswith("leg"))
         roles = Counter(role_of(*uv[uv_index[offset + k]]) for k in range(count))
         offset += count
         role = roles.most_common(1)[0][0]
@@ -261,6 +266,10 @@ def convert(fbx_path: Path, texture_path: Path) -> dict[str, Any]:
         "arm_r": np.array([-shoulder[0], shoulder[1], 0.0]),
         "leg_l": np.array([hip[0], hip[1], 0.0]),
         "leg_r": np.array([-hip[0], hip[1], 0.0]),
+        "arm_l_low": np.array([elbow[0], elbow[1], 0.0]),
+        "arm_r_low": np.array([-elbow[0], elbow[1], 0.0]),
+        "leg_l_low": np.array([knee[0], knee[1], 0.0]),
+        "leg_r_low": np.array([-knee[0], knee[1], 0.0]),
     }
 
     def flat(tris: list[tuple[int, int, int]], pivot: np.ndarray):
@@ -302,7 +311,7 @@ def convert(fbx_path: Path, texture_path: Path) -> dict[str, Any]:
         parts[part] = {"pivot": [round(v, 5) for v in pivots[part].tolist()], "meshes": meshes}
 
     head_ids = [v for v, bone in dominant.items() if bone_part(bone) == "head"]
-    arm_ids = [v for v, bone in dominant.items() if bone_part(bone) == "arm_l"]
+    arm_ids = [v for v, bone in dominant.items() if bone_part(bone) in ("arm_l", "arm_l_low")]
     head = engine[head_ids]
     head_skin = [v for tris in [triangles["head"].get("skin", [])] for t in tris for v in t]
     skin_points = engine[head_skin]
@@ -331,6 +340,7 @@ def convert(fbx_path: Path, texture_path: Path) -> dict[str, Any]:
             "knee_y": round(float(knee[1]), 5),
             "shoulder_y": round(float(shoulder[1]), 5),
             "shoulder_x": round(float(shoulder[0]), 5),
+            "elbow_len": round(float(abs(elbow[0] - shoulder[0])), 5),
         },
     }
     return asset
