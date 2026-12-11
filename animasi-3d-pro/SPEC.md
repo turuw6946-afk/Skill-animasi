@@ -178,6 +178,12 @@ Blender tidak berjalan di aplikasi Claude Android. Gunakan Android untuk membuat
 
 Berkas berada di `out/<slug-judul>/`: MP4, versi tanpa teks, `captions.srt`, `naskah.txt`, `voice.wav`, `mix.wav`, `timeline.json`, `kontak.jpg`, dan cache TTS. Jangan memasukkan hasil render/cache ke paket skill atau Git kecuali diminta.
 
+### Gerak alami tambahan (cowok dan cewek, Free dan VIP)
+
+- **Lompat:** menekuk lutut dan mengayun lengan ke belakang sebelum lepas landas, lengan terlempar ke atas dan kaki ditekuk saat naik, kaki dijulurkan turun saat turun, lalu lutut menekuk meredam saat mendarat dan pulih pelan.
+- **Berbalik:** kepala mendahului badan saat berputar ke arah baru, dada menyusul sedikit kemudian.
+- **Skala "squash":** pada model cowok/cewek hanya 22% dari model chibi, supaya badan tidak terlihat seperti karet.
+
 ## Fitur VIP (hanya paket Animasi Rebox VIP)
 
 Paket VIP = paket Free + tambahan di bawah. Edisi ditentukan oleh `edition.json` (`"free"` atau `"vip"`). Di edisi Free, field ini ditolak oleh validator dengan pesan "fitur VIP".

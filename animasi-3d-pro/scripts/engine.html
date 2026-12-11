@@ -274,28 +274,31 @@ class CharM extends Char{
   this.sm('ar',m.arm,10,1,dt);this.sm('al',m.arml,10,1,dt);this.sm('sr',-m.arms,9,.95,dt);this.sm('sl',-m.armls,9,.95,dt);
   this.sm('hy',lv[0]*.5,7,.9,dt);this.sm('hp',-lv[1]*.3,7,.9,dt);
   this.sm('lean',-m.lean*1.3,8,.95,dt);this.sm('bx',m.x,10,1,dt);this.sm('by',m.y,12,1,dt);
-  this.sm('hk',this.hold?1:0,8,.95,dt);this.sm('am',this.aim&&this.hold?1:0,11,.9,dt);this.rc=Math.max(0,(this.rc||0)-dt*5.5);this.fl=Math.max(0,(this.fl||0)-dt*18);
+  this.sm('hk',this.hold?1:0,8,.95,dt);this.sm('ld',cl(ang(this.yaw,this.yg)*.55,-.7,.7),9,.9,dt);if(this.pa&&!this.air)this.ab=1;this.pa=this.air;this.ab=Math.max(0,(this.ab||0)-dt*3.4);this.sm('cr',Math.max(cl(-m.sq/.3,0,1),(this.ab||0)*.75),14,.8,dt);this.sm('am',this.aim&&this.hold?1:0,11,.9,dt);this.rc=Math.max(0,(this.rc||0)-dt*5.5);this.fl=Math.max(0,(this.fl||0)-dt*18);
   const tr=this.trk,fi=tr?Math.min(tr.open.length-1,Math.max(0,Math.round(T*FPS))):0;this.sm('sp',tr?tr.open[fi]:0,9,1,dt)}
  build(){const m=this.m,sc=this.sc,fx=FACE[this.face]||FACE.happy;const k=this.pop*this.vis;if(k<.01)return;
-  const K=n=>this.k[n]?this.k[n][0]:0,w=K('ga'),run=w>1.25,sy=1+this.q,sxz=1/Math.sqrt(Math.max(.3,sy)),ph=this.ph;
+  const K=n=>this.k[n]?this.k[n][0]:0,w=K('ga'),run=w>1.25,sy=1+this.q*.22,sxz=1/Math.sqrt(Math.max(.3,sy)),ph=this.ph;
   const D=this.D,C=this.cl,A=this.A,J=A.joints,F=A.face,S=M.sph,hasLow=!!D.arm_l_low,hipY=J.hip_y;
   const idl=1-cl(w*2,0,1),stance=Math.sin(T*.33+this.seed*1.7)*idl,breath=Math.sin(T*1.7+this.seed);
   const part=(Mx,pn)=>{const d=D[pn];if(!d)return;for(const[rn,mesh]of Object.entries(d.ms))push(mesh,Mx,C[rn],rn==='shoes'||rn==='hair'?'clay':'soft')};
   // ---- legs: thigh angle a (forward +) and knee flex kf (backward +) per side ----
   const Lt=hipY-J.knee_y,Ls=J.knee_y;const leg={};let low=1e9;
+  const cr=K('cr'),air=!!this.air,asc=air&&(this.vy||0)>0;
   for(const sd of[1,-1]){const fi=ph+(sd>0?0:Math.PI),s1=Math.sin(fi),c1=Math.cos(fi);
    let a=(run?.82:.5)*w*(run?.7:1)*s1*(w>.05?1:0),kf=.05+.04*idl;
    if(w>.05)kf+=(run?1.0:.8)*Math.min(w,1.3)*Math.pow(Math.max(0,Math.cos(fi-.3)),2)+.12*w*Math.max(0,-s1);   // swing flex + loading
    a+=stance*sd*.06;kf+=Math.max(0,stance*sd)*.14;
+   if(cr>0.01){a=lerp(a,.5,cr);kf=lerp(kf,1.2,cr)}                              // crouch / landing absorb: thighs forward, knees bent
+   if(air){const sk=sd>0?.12:0;a=asc?.45+sk:.2+sk;kf=asc?.95-sk*2:.3}                  // tuck on the way up, reach down on the way back
    const foot=hipY-Lt*Math.cos(a)-Ls*Math.cos(a-kf);leg[sd]={a,kf,foot};low=Math.min(low,foot)}
-  const drop=-Math.max(0,low);       // lower the body until the lowest foot touches the ground
+  const drop=air?0:-Math.max(0,low);       // lower the body until the lowest foot touches the ground
   const R=trs(this.p[0]+K('bx')+stance*.012,this.p[1]+this.y+K('by')+drop*sc*0+drop,this.p[2],(this.o.pitch0||0)+m.pitch,this.yaw+m.yaw,this.roll+stance*.02+Math.sin(ph)*.03*w,sxz*sc*k,sy*sc*k,sxz*sc*k);
   occ.push([...vtx(R,0,1.0,0),.36*sc]);
   for(const sd of[1,-1]){const pn=sd>0?'leg_l':'leg_r',P=D[pn].pivot,L=leg[sd];
    const Lg=mul(R,trs(P[0],P[1],P[2],-L.a,0,0,1,1,1));part(Lg,pn);
    if(D[pn+'_low']){const Q=D[pn+'_low'].pivot;part(mul(Lg,trs(Q[0]-P[0],Q[1]-P[1],Q[2]-P[2],L.kf,0,0,1,1,1)),pn+'_low')}}
   // ---- spine: lean forward from the hips, twist against the legs, breathe ----
-  const am0=K('am'),swg=this.swg==null?0:Math.sin(Math.min(1,this.swg)*Math.PI),lean=K('lean')+(run?.06:0)*w/1.7+.012*breath*idl-am0*.04-(this.rc||0)*.05+swg*.28,tw=Math.sin(ph)*(run?.12:.07)*Math.min(w,1.4)+stance*.03-am0*.2+(this.swg==null?0:(this.swg<.32?-.5*this.swg/.32:-.5+1.1*Math.min(1,(this.swg-.32)/.3)))*.7;
+  const am0=K('am'),swg=this.swg==null?0:Math.sin(Math.min(1,this.swg)*Math.PI),lean=K('lean')+cr*.32+(air?(asc?-.08:.1):0)+(run?.06:0)*w/1.7+.012*breath*idl-am0*.04-(this.rc||0)*.05+swg*.28,tw=Math.sin(ph)*(run?.12:.07)*Math.min(w,1.4)+stance*.03-am0*.2+K('ld')*.3+(this.swg==null?0:(this.swg<.32?-.5*this.swg/.32:-.5+1.1*Math.min(1,(this.swg-.32)/.3)))*.7;
   const U=mul(mul(R,trs(0,hipY,0,lean,tw,stance*-.02,1,1,1)),trs(0,-hipY+breath*.003,0,0,0,0,1,1,1));
   part(U,'torso');
   if(this.vipWound>=2){const bl=hex('#6e0a10'),dk=hex('#4b0408');push(M.box,mul(U,trs(.07,J.shoulder_y-.2,.12,0,0,.6,.075,.032,.01)),bl,'matte');push(M.box,mul(U,trs(.1,J.shoulder_y-.26,.121,0,0,.15,.018,.05+(this.vipWound>2?.06:0),.01)),dk,'matte');push(M.box,mul(U,trs(.035,J.shoulder_y-.27,.121,0,0,0,.012,.03,.01)),dk,'matte')}
@@ -314,6 +317,8 @@ class CharM extends Char{
     else{out=lerp(out,.3,hk);g=lerp(g,1.0,hk);e=lerp(e,1.15,hk)}}
    else if(gun&&hk>.01){const sup=hk*(.35+.65*am);                                                              // support hand reaches across to the gun
      g=lerp(g,long?1.42:1.36,sup);out=lerp(out,long?-.1:-.5,sup);e=lerp(e,long?.3:.75,sup)}
+   if(cr>0.01&&!(r&&gun&&hk>.2)){g=lerp(g,-.7,cr);out=lerp(out,.35,cr)}                                  // arms swing back to load a jump
+   if(air&&!(r&&gun&&hk>.2)){g=asc?1.9:.7;out=asc?.75:.55;e=.35}
    if(this.swg!=null){const u=this.swg,k=u<.3?ease(u/.3):1-ease((u-.3)/.7)*0,s=u<.32?ease(u/.32):1;                  // melee swing: wind up overhead, strike down
      if(r){g=u<.32?lerp(g,2.55,s):lerp(2.55,.25,ease((u-.32)/.3));e=u<.32?.9:lerp(.9,.15,ease((u-.32)/.3));out=.15}}
    const Ar=mul(U,trs(P[0],P[1],P[2],-g,0,sd*(out-Math.PI/2),1,1,1));part(Ar,pn);
@@ -325,7 +330,7 @@ class CharM extends Char{
   const lv=this.lookVec(),P=D.head.pivot,tr=this.trk;
   const fi=tr?Math.min(tr.blink.length-1,Math.max(0,Math.round(T*FPS))):0;
   const blink=tr?tr.blink[fi]:0,topen=tr?tr.open[fi]:0,twide=tr?tr.wide[fi]:1;
-  const Hm=mul(U,trs(P[0],P[1]+breath*.002,P[2],K('hp')-lean*.7+topen*.025+Math.sin(T*.8+this.seed)*.01,K('hy')-tw*.9+Math.sin(T*.9+this.seed)*.02,Math.sin(T*.6+this.seed)*.01-stance*.015,1,1,1));
+  const Hm=mul(U,trs(P[0],P[1]+breath*.002,P[2],K('hp')-lean*.7+topen*.025+Math.sin(T*.8+this.seed)*.01,K('hy')+K('ld')*.8-tw*.9+Math.sin(T*.9+this.seed)*.02,Math.sin(T*.6+this.seed)*.01-stance*.015,1,1,1));
   part(Hm,'head');
   // Face on the flat front of the head.
   const W=F.width,H=F.skin_top-F.skin_bottom,pz=F.plane_z;
