@@ -266,7 +266,7 @@ class CharM extends Char{
  constructor(n,o){super(n,o);const f=o.outfit||{};this.mn=o.model;this.A=SPEC.models[this.mn];this.D=DOLLS[this.mn];this.fem=this.mn==='cewek';
   this.cl={skin:hex(f.skin||'#ffdaba'),hair:hex(f.hair||'#63421f'),shirt:hex(f.shirt||'#9e9e9e'),pants:hex(f.pants||'#444444'),shoes:hex(f.shoes||'#51341f'),trim:hex('#161616')};
   this.cl.pants_lower=f.shorts?this.cl.skin:this.cl.pants;this.cl.sleeve=f.short_sleeve?this.cl.skin:this.cl.shirt;
-  this.trk=(SPEC.faces||{})[n]||null;this.k={}}
+  this.trk=(SPEC.faces||{})[n]||null;this.k={};this.vipGlass=f.glasses||null;this.vipWound=f.wound||0;this.vipNose=f.nose||null}
  // Smoothing: every angle goes through a critically damped spring so poses ease instead of snapping.
  sm(n,g,f,z,dt){const s=this.k[n]||(this.k[n]=[g,0]);this.k[n]=spr(s[0],s[1],g,f,z,dt);return this.k[n][0]}
  step(dt){super.step(dt);const m=this.m,lv=this.lookVec(),run=this.spd>2.8;
@@ -298,6 +298,7 @@ class CharM extends Char{
   const lean=K('lean')+(run?.06:0)*w/1.7+.012*breath*idl,tw=Math.sin(ph)*(run?.12:.07)*Math.min(w,1.4)+stance*.03;
   const U=mul(mul(R,trs(0,hipY,0,lean,tw,stance*-.02,1,1,1)),trs(0,-hipY+breath*.003,0,0,0,0,1,1,1));
   part(U,'torso');
+  if(this.vipWound>=2){const bl=hex('#6e0a10'),dk=hex('#4b0408');push(M.box,mul(U,trs(.07,J.shoulder_y-.2,.12,0,0,.6,.075,.032,.01)),bl,'matte');push(M.box,mul(U,trs(.1,J.shoulder_y-.26,.121,0,0,.15,.018,.05+(this.vipWound>2?.06:0),.01)),dk,'matte');push(M.box,mul(U,trs(.035,J.shoulder_y-.27,.121,0,0,0,.012,.03,.01)),dk,'matte')}
   // ---- arms: shoulder flex g (forward +), outward angle, elbow flex e ----
   const hk=K('hk'),gs=K('sp')*idl;this.hand=this.hand||[0,1,0];
   const sh=Math.sin(ph);
@@ -334,7 +335,18 @@ class CharM extends Char{
    if(this.fem){push(M.box,mul(Hm,trs(x,ey+eh*big+.002,pz+.0095,0,0,0,ew*big*1.2,.0034,.002)),lash,'matte');
     push(M.box,mul(Hm,trs(x+sd*ew*big*1.1,ey+eh*big+.005,pz+.0095,0,0,sd*.5,ew*.4,.0028,.002)),lash,'matte')}
    push(S,mul(Hm,trs(x,ey+eh*1.9+(fx.b+m.bY)*.012,pz+.003,0,0,-sd*(fx.t+m.bT)*.5,ew*1.25,this.fem?.0034:.0042,.004)),brow,'matte')}
-  push(M.box,mul(Hm,trs(0,ey-H*.12,pz+.008,0,0,0,W*.05,H*.07,.008)),sc3(C.skin,.86),'soft');
+  const NS=this.vipNose||[1,1,1],my0=F.skin_bottom+H*.17;
+  push(M.box,mul(Hm,trs(0,ey-H*.12,pz+.008+(NS[2]-1)*.006,0,0,0,W*.05*NS[0],H*.07*NS[1],.008*NS[2])),sc3(C.skin,.86),'soft');
+  // VIP: glasses from the model, wounds / blood
+  if(this.vipGlass&&M.acc_kacamata){const gs=W*1.02,gc=hex(this.vipGlass);push(M.acc_kacamata,mul(Hm,trs(0,ey+eh*.2,pz+.012,0,0,0,gs,gs,gs)),gc,'shiny')}
+  if(this.vipWound>0){const wn=this.vipWound,bl=hex('#7a0c12'),dk=hex('#4b0408'),sk=this.vipWound>1?hex('#a04a4a'):hex('#c47a7a');
+   push(M.box,mul(Hm,trs(-W*.22,ey+H*.2,pz+.004,0,0,.4,W*.1,H*.02,.003)),dk,'matte');
+   push(M.box,mul(Hm,trs(-W*.2,ey+H*.17,pz+.0045,0,0,.4,W*.07,H*.03,.003)),bl,'matte');
+   if(wn>=2){push(M.box,mul(Hm,trs(W*.24,ey-H*.14,pz+.004,0,0,0,W*.09,H*.07,.003)),sk,'matte');push(M.box,mul(Hm,trs(W*.24,ey-H*.14,pz+.0055,0,0,0,W*.06,H*.04,.003)),dk,'matte');
+    for(let i=0;i<3;i++)push(M.box,mul(Hm,trs(-W*.2+i*W*.04,ey+H*.2-i*H*.012,pz+.007,0,0,.4,.002,H*.045,.002)),hex('#1a1010'),'matte')}
+   if(wn>=3){push(M.box,mul(Hm,trs(W*.02,ey+H*.36,pz+.004,0,0,0,W*.13,H*.03,.003)),dk,'matte');
+    const dr=.5+.5*Math.sin(T*.7+this.seed);push(M.box,mul(Hm,trs(-W*.2,ey+H*.1-dr*H*.12,pz+.0048,0,0,0,.005,H*.12+dr*H*.1,.003)),bl,'matte');
+    push(M.box,mul(Hm,trs(0,my0-H*.02,pz+.0045,0,0,0,W*.05,H*.025,.003)),bl,'matte')}}
   // Mouth: opening follows speech, width glides per syllable; teeth and tongue show when open.
   const my=F.skin_bottom+H*.17+(fx.my||0)*.5,mo=cl(Math.max(fx.mh,m.mouth,topen),0,1);
   const mw=W*.16*fx.mw*twide*(1-.2*mo),mh=.0035+.03*mo,dark=hex(this.fem?'#7a2438':'#3a0f1c');
@@ -466,7 +478,7 @@ function setup(spec){SPEC=spec;FPS=spec.fps||30;W=spec.w;H=spec.h;cv.width=W;cv.
  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
  shFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shTex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  const e=ENV[spec.env]||ENV.day;E={...e,grass:e.grass??.85,soil:e.soil??.5,soilc:hex(e.soilc||"#6a4426"),zen:hex(e.zen),hor:hex(e.hor),g1:hex(e.g1),g2:hex(e.g2),sun:sc3(hex(e.sun),e.si),sky:sc3(hex(e.sky),e.ai),gr:sc3(hex(e.gr),e.ai*.8),dir:nrm(e.dir)};
- for(const[mn,asset]of Object.entries(spec.models||{})){if(asset.parts)DOLLS[mn]=dollMeshes(asset);else if(mn==='pohon')for(const[rn,m]of Object.entries(asset.meshes)){const P=[],I=[],n=m.p.length/3;for(let i=0;i<n;i++){P.push(m.p[i*3],m.p[i*3+1],m.p[i*3+2],m.n[i*3],m.n[i*3+1],m.n[i*3+2]);I.push(i)}M['pohon_'+rn]=mk(P,I)}}
+ for(const[mn,asset]of Object.entries(spec.models||{})){if(mn==='aksesori'){for(const[an,am]of Object.entries(asset)){const P=[],I=[],n=am.p.length/3;for(let i=0;i<n;i++){P.push(am.p[i*3],am.p[i*3+1],am.p[i*3+2],am.n[i*3],am.n[i*3+1],am.n[i*3+2]);I.push(i)}M['acc_'+an]=mk(P,I)}continue}if(asset.parts)DOLLS[mn]=dollMeshes(asset);else if(mn==='pohon')for(const[rn,m]of Object.entries(asset.meshes)){const P=[],I=[],n=m.p.length/3;for(let i=0;i<n;i++){P.push(m.p[i*3],m.p[i*3+1],m.p[i*3+2],m.n[i*3],m.n[i*3+1],m.n[i*3+2]);I.push(i)}M['pohon_'+rn]=mk(P,I)}}
  for(const[n,o]of Object.entries(spec.cast||{})){if(o.model&&o.model!=='chibi'&&!DOLLS[o.model])throw new Error('model '+o.model+' tidak ada di timeline (spec.models)');chars[n]=(o.model&&o.model!=='chibi')?new CharM(n,o):new Char(n,o)}
  for(const[n,o]of Object.entries(spec.props||{}))props[n]=new Prop(n,o);
  evs=(spec.events||[]).slice().sort((a,b)=>a.t-b.t);

@@ -177,3 +177,16 @@ Default menghasilkan vertikal 1080×1920 @30 fps, H.264/AAC, subtitle tertanam, 
 Blender tidak berjalan di aplikasi Claude Android. Gunakan Android untuk membuat `story.json`, lalu render di komputer yang memasang Blender, Python, dan FFmpeg. `INSTALL_WEBGL=0 bash setup.sh` memasang dependensi Blender path tanpa Node/Playwright.
 
 Berkas berada di `out/<slug-judul>/`: MP4, versi tanpa teks, `captions.srt`, `naskah.txt`, `voice.wav`, `mix.wav`, `timeline.json`, `kontak.jpg`, dan cache TTS. Jangan memasukkan hasil render/cache ke paket skill atau Git kecuali diminta.
+
+## Fitur VIP (hanya paket Animasi Rebox VIP)
+
+Paket VIP = paket Free + tambahan di bawah. Edisi ditentukan oleh `edition.json` (`"free"` atau `"vip"`). Di edisi Free, field ini ditolak oleh validator dengan pesan "fitur VIP".
+Berlaku untuk `model` `cowok` dan `cewek` di `cast`:
+
+| Field | Nilai | Efek |
+|---|---|---|
+| `kacamata` | `true` atau warna bingkai (`hitam`, `merah`, `#RRGGBB`) | Kacamata asli dari model Female.proj (180 segitiga), mengikuti kepala. |
+| `luka` | `true`, `ringan`, `sedang`, `parah` | Luka dan noda darah di wajah/dada; makin parah makin banyak. |
+| `hidung` | `bulat` (bawaan), `kecil`, `mancung`, `lebar`, `pesek` | Bentuk hidung. |
+
+Contoh: `examples/vip-demo.json`. Aset ada di `assets/vip/aksesori.json` (dibuat oleh `scripts/build_vip.py`).

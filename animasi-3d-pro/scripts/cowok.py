@@ -6,9 +6,11 @@ timeline.json, so every renderer plays exactly the same face.
 """
 from __future__ import annotations
 
+import json
 import random
 import re
 import zlib
+from pathlib import Path
 from typing import Any
 
 MODELS = {"chibi", "cowok", "cewek"}
@@ -74,6 +76,24 @@ def resolve_color(value: Any, extra: dict[str, str] | None = None) -> str | None
     return COLORS.get(key)
 
 
+VIP_FIELDS = ("kacamata", "luka", "hidung")
+NOSES = {"bulat": (1.0, 1.0, 1.0), "kecil": (.7, .75, .7), "mancung": (.85, 1.45, 2.0), "lebar": (1.6, 1.0, 1.1), "pesek": (1.25, .7, .6)}
+WOUNDS = {"": 0, "tidak": 0, "ringan": 1, "sedang": 2, "parah": 3}
+
+
+def edition() -> str:
+    """'vip' or 'free' from edition.json at the skill root (anything unreadable counts as free)."""
+    try:
+        data = json.loads((Path(__file__).resolve().parent.parent / "edition.json").read_text(encoding="utf-8"))
+        return "vip" if data.get("edition") == "vip" else "free"
+    except (OSError, ValueError, AttributeError):
+        return "free"
+
+
+def uses_vip(cast: dict[str, Any]) -> bool:
+    return any(isinstance(c, dict) and c.get("model") in DOLL_MODELS and c.get("kacamata") for c in cast.values())
+
+
 def resolve_outfit(config: dict[str, Any]) -> dict[str, Any]:
     """Resolved colours + shorts flag for one cast entry (invalid values fall back to defaults)."""
     def pick(field: str, default: str, extra: dict[str, str] | None = None) -> str:
@@ -82,7 +102,17 @@ def resolve_outfit(config: dict[str, Any]) -> dict[str, Any]:
     style = config.get("pants_style", "panjang")
     sleeve = config.get("sleeves", "panjang" if config.get("model") == "cewek" else "pendek")
     defaults = DEFAULTS_BY_MODEL.get(config.get("model", "cowok"), DEFAULTS)
+    vip = {}
+    if edition() == "vip":
+        glasses = config.get("kacamata")
+        if glasses:
+            vip["glasses"] = (resolve_color(glasses) if isinstance(glasses, str) else None) or "#1c1c1c"
+        wound = config.get("luka")
+        vip["wound"] = 3 if wound is True else WOUNDS.get(_key(wound) if isinstance(wound, str) else "", 0)
+        nose = config.get("hidung", "bulat")
+        vip["nose"] = list(NOSES.get(_key(nose) if isinstance(nose, str) else "", NOSES["bulat"]))
     return {
+        **vip,
         "shirt": pick("shirt", defaults["shirt"]),
         "pants": pick("pants", defaults["pants"]),
         "shoes": pick("shoes", defaults["shoes"]),
@@ -105,6 +135,16 @@ def validate_cast_entry(name: str, config: dict[str, Any]) -> list[str]:
             if field in config:
                 errors.append(f"cast.{name}.{field} hanya berlaku untuk \"model\": \"cowok\" atau \"cewek\".")
         return errors
+    for field in VIP_FIELDS:
+        if field in config and edition() != "vip":
+            errors.append(f"cast.{name}.{field} adalah fitur Animasi Rebox VIP. Pasang skill versi VIP atau hapus field ini.")
+    if edition() == "vip":
+        if "kacamata" in config and not (isinstance(config["kacamata"], bool) or (isinstance(config["kacamata"], str) and resolve_color(config["kacamata"]) is not None)):
+            errors.append(f"cast.{name}.kacamata harus true/false atau warna bingkai (mis. 'hitam', 'merah', '#RRGGBB').")
+        if "luka" in config and not (isinstance(config["luka"], bool) or (isinstance(config["luka"], str) and _key(config["luka"]) in WOUNDS)):
+            errors.append(f"cast.{name}.luka harus true/false atau 'ringan', 'sedang', 'parah'.")
+        if "hidung" in config and (not isinstance(config["hidung"], str) or _key(config["hidung"]) not in NOSES):
+            errors.append(f"cast.{name}.hidung harus salah satu: {', '.join(NOSES)}.")
     if "sleeves" in config and (not isinstance(config["sleeves"], str) or _key(config["sleeves"]) not in SLEEVE_STYLES):
         errors.append(f"cast.{name}.sleeves harus 'panjang' atau 'pendek'.")
     for field in ("shirt", "pants", "shoes"):

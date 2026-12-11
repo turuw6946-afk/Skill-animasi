@@ -1,0 +1,14 @@
+{
+  "title": "Demo VIP Kacamata Luka Hidung",
+  "env": "gorebox",
+  "voice": "ardi",
+  "cast": {
+    "rafi": {"model": "cowok", "shirt": "merah", "pants": "jeans", "luka": "parah", "hidung": "mancung", "at": [-1.1, 0], "hide": true},
+    "sinta": {"model": "cewek", "shirt": "pink", "pants": "hitam", "kacamata": "hitam", "hidung": "kecil", "at": [0.2, 0], "hide": true},
+    "dina": {"model": "cewek", "shirt": "biru muda", "pants": "khaki", "kacamata": "merah", "luka": "sedang", "hidung": "lebar", "at": [1.5, 0], "hide": true}
+  },
+  "shots": [
+    {"say": "Ini versi VIP: ada kacamata, luka, dan bentuk hidung yang bisa dipilih.", "cam": "wide +cut", "do": ["rafi pop", "sinta pop", "dina pop"]},
+    {"say": "Lihat dekat wajahku.", "cam": "med sinta", "do": ["sinta face happy"]}
+  ]
+}

@@ -605,6 +605,9 @@ def main() -> int:
                 if config.get("model") in cowok.DOLL_MODELS:
                     config["outfit"] = cowok.resolve_outfit(config)
             faces = cowok.build_face_tracks(cast_spec, speech, fps, total, title)
+        vip_asset = SKILL_ROOT / "assets" / "vip" / "aksesori.json"
+        if cowok.edition() == "vip" and vip_asset.exists():
+            models["aksesori"] = json.loads(vip_asset.read_text(encoding="utf-8"))
         tree_asset = SKILL_ROOT / "assets" / "pohon.json"
         if tree_asset.exists():
             models["pohon"] = json.loads(tree_asset.read_text(encoding="utf-8"))

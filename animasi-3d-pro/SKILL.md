@@ -41,3 +41,6 @@ Gunakan cerita, karakter, musik, dan desain orisinal; jangan meniru IP pihak lai
 ## Karakter cowok
 
 Untuk tokoh laki-laki pakai `"model": "cowok"`, untuk perempuan `"model": "cewek"` (tambahan `sleeves`: `panjang`/`pendek`) dengan `shirt`, `pants`, `pants_style` (`panjang`/`pendek`), `shoes`, `skin`, `hair_c`. Kedip dan gerak mulut saat bicara otomatis. Lihat SPEC.md bagian "Model cowok" dan `examples/cowok-demo.json`. Hanya WebGL.
+
+## Fitur VIP
+Paket VIP menambah di `cast` cowok/cewek: `kacamata`, `luka` (ringan/sedang/parah), `hidung` (kecil/mancung/lebar/pesek). Di paket Free field ini ditolak. Lihat SPEC.md bagian Fitur VIP dan `examples/vip-demo.json`.

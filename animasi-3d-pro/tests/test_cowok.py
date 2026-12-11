@@ -108,3 +108,27 @@ class AssetAndStoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VipEditionTests(unittest.TestCase):
+    def test_free_rejects_vip_fields_and_vip_accepts(self):
+        import unittest.mock as mock
+        cfg = {"model": "cewek", "kacamata": "hitam", "luka": "parah", "hidung": "kecil"}
+        with mock.patch.object(cowok, "edition", return_value="free"):
+            self.assertEqual(len(cowok.validate_cast_entry("a", cfg)), 3)
+            self.assertNotIn("glasses", cowok.resolve_outfit(cfg))
+        with mock.patch.object(cowok, "edition", return_value="vip"):
+            self.assertEqual(cowok.validate_cast_entry("a", cfg), [])
+            out = cowok.resolve_outfit(cfg)
+            self.assertEqual(out["wound"], 3)
+            self.assertIn("glasses", out)
+            self.assertEqual(len(out["nose"]), 3)
+            self.assertTrue(cowok.validate_cast_entry("a", {"model": "cewek", "hidung": "aneh"}))
+
+    def test_vip_asset_if_present(self):
+        path = ROOT / "assets" / "vip" / "aksesori.json"
+        if not path.exists():
+            self.skipTest("edisi free")
+        mesh = json.loads(path.read_text(encoding="utf-8"))["kacamata"]
+        self.assertEqual(len(mesh["p"]), len(mesh["n"]))
+        self.assertEqual(len(mesh["p"]) % 9, 0)
