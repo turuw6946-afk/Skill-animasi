@@ -183,6 +183,7 @@ Berkas berada di `out/<slug-judul>/`: MP4, versi tanpa teks, `captions.srt`, `na
 - **Lompat:** menekuk lutut dan mengayun lengan ke belakang sebelum lepas landas, lengan terlempar ke atas dan kaki ditekuk saat naik, kaki dijulurkan turun saat turun, lalu lutut menekuk meredam saat mendarat dan pulih pelan.
 - **Berbalik:** kepala mendahului badan saat berputar ke arah baru, dada menyusul sedikit kemudian.
 - **Skala "squash":** pada model cowok/cewek hanya 22% dari model chibi, supaya badan tidak terlihat seperti karet.
+- **Penghalusan langkah:** tinggi badan mengikuti kaki terendah dengan penyaring (tidak ada patahan saat dua kaki bersilang), pinggul berputar berlawanan dengan dada, kepala menahan putaran itu supaya pandangan tetap stabil, dan lengan menyusul kaki sedikit terlambat (follow-through). Pegas kepala dan lengan dibuat sedikit lebih hidup (redaman 0,72–0,85) sehingga berhenti dengan melambung kecil, bukan mati mendadak.
 
 ## Fitur VIP (hanya paket Animasi Rebox VIP)
 
