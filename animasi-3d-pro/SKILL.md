@@ -46,3 +46,4 @@ Untuk tokoh laki-laki pakai `"model": "cowok"`, untuk perempuan `"model": "cewek
 Paket VIP menambah di `cast` cowok/cewek: `kacamata`, `luka` (ringan/sedang/parah), `hidung` (kecil/mancung/lebar/pesek). Di paket Free field ini ditolak. Lihat SPEC.md bagian Fitur VIP dan `examples/vip-demo.json`.
 Senjata dan robot (VIP): `props.k` = `revolver`, `shotgun`, `senapan_1..5`, `sniper`, `rpg`, `golok`, `bat`, `kapak`, `perisai`, `robot`, dll. Daftar lengkap di SPEC.md; contoh `examples/senjata-demo.json`.
 Aksi VIP: `aim`, `shoot [n] [jeda]`, `swing` (lihat SPEC.md, contoh `examples/tembak-demo.json`).
+Paket VIP juga punya `look`/`cahaya`, `scripts/verify_video.py`, dan panduan di `references/vip/`. Alur wajib: baca `references/vip/daftar-periksa-dan-anti-slop.md`, render draf, jalankan `verify_video.py`, LIHAT lembar kontaknya, baru render final.

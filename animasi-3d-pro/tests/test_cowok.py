@@ -154,3 +154,26 @@ class VipPropTests(unittest.TestCase):
         for w in data.values():
             for g in w["grup"]:
                 self.assertEqual(len(g["p"]) % 9, 0)
+
+
+class LookTests(unittest.TestCase):
+    def test_look_validation_and_filter(self):
+        import look
+        self.assertEqual(look.validate({"grade": "sinema", "grain": .4}, "senja"), [])
+        self.assertTrue(look.validate({"grade": "aneh"}, None))
+        self.assertTrue(look.validate({"grain": 2}, None))
+        self.assertTrue(look.validate(None, "malam"))
+        f = look.ffmpeg_filter({"grade": "sinema", "grain": .5, "vignette": .5})
+        self.assertIn("vignette", f)
+        self.assertTrue(f.rindex("noise") > f.index("vignette"))     # grain paling atas
+        self.assertEqual(look.ffmpeg_filter(None), "")
+        self.assertIsNone(look.light_spec("siang"))
+        self.assertIn("sun", look.light_spec("horor"))
+
+    def test_look_gated_by_edition(self):
+        import unittest.mock as mock
+        story = {"title": "t", "cast": {"a": {"model": "cowok"}}, "look": {"grade": "sinema"}, "shots": [{"say": "hai"}]}
+        with mock.patch.object(cowok, "edition", return_value="free"):
+            self.assertTrue(any("VIP" in e for e in validate_story(story)))
+        with mock.patch.object(cowok, "edition", return_value="vip"):
+            self.assertFalse(any("look" in e for e in validate_story(story)))

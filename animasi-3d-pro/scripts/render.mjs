@@ -134,8 +134,11 @@ function encoderOptions(fps, crf, preset) {
 }
 
 function audioOptions() {
-  return ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=9'];
+  return ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-af', process.env.REBOX_AUDIO_DONE ? 'alimiter=limit=0.84:level=disabled' : 'loudnorm=I=-14:TP=-1.5:LRA=9'];
 }
+
+const LOOK_VF = process.env.REBOX_LOOK_VF || '';
+const withLook = (chain) => (LOOK_VF ? `${LOOK_VF},${chain}` : chain);
 
 function pushOutput(args, videoMap, audio, fps, crf, preset, filename) {
   args.push('-map', videoMap);
@@ -189,15 +192,16 @@ async function render(specPath) {
 
     if (ass && clean) {
       const subtitles = subtitleFilter(ass);
-      args.push('-filter_complex', `[0:v]split=2[captioned_in][plain];[captioned_in]${subtitles}[captioned]`);
+      args.push('-filter_complex', `[0:v]${LOOK_VF ? LOOK_VF + ',' : ''}split=2[captioned_in][plain];[captioned_in]${subtitles}[captioned]`);
       pushOutput(args, '[captioned]', audio, spec.fps, crf, preset, output);
       pushOutput(args, '[plain]', audio, spec.fps, crf, preset, clean);
     } else if (ass) {
-      args.push('-vf', subtitleFilter(ass));
+      args.push('-vf', withLook(subtitleFilter(ass)));
       args.push('-map', '0:v:0');
       if (audio) args.push('-map', '1:a:0');
       args.push(...videoEncoder, ...soundEncoder, '-shortest', output);
     } else {
+      if (LOOK_VF) args.push('-vf', LOOK_VF);
       args.push('-map', '0:v:0');
       if (audio) args.push('-map', '1:a:0');
       args.push(...videoEncoder, ...soundEncoder, '-shortest', output);

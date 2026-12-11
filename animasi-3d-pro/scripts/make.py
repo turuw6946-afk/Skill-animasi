@@ -23,7 +23,8 @@ HERE = Path(__file__).resolve().parent
 SKILL_ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from validate_story import load_story, validate_story  # noqa: E402
-import cowok  # noqa: E402
+import cowok
+import look as rebox_look  # noqa: E402
 
 
 def parser_for_cli() -> argparse.ArgumentParser:
@@ -272,7 +273,7 @@ def mux_blender_frames(frames_dir: Path, audio_path: Path, ass_path: Path, outpu
         "-i", str(audio_path),
     ]
     video = ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", str(fps), "-movflags", "+faststart"]
-    sound = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-af", "loudnorm=I=-14:TP=-1.5:LRA=9"]
+    sound = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-af", "alimiter=limit=0.84:level=disabled" if os.environ.get("REBOX_AUDIO_DONE") else "loudnorm=I=-14:TP=-1.5:LRA=9"]
     if clean:
         font_dir = Path(os.environ.get("FONTS_DIR", "/usr/share/fonts"))
         if os.name == "nt":
@@ -282,12 +283,15 @@ def mux_blender_frames(frames_dir: Path, audio_path: Path, ass_path: Path, outpu
         ass_filter = f"ass=filename={filter_path(ass_path)}"
         if font_dir.exists():
             ass_filter += f":fontsdir={filter_path(font_dir)}"
-        args.extend(["-filter_complex", f"[0:v]split=2[captioned_in][plain];[captioned_in]{ass_filter}[captioned]"])
+        look_vf = os.environ.get("REBOX_LOOK_VF", "")
+        pre = f"{look_vf}," if look_vf else ""
+        args.extend(["-filter_complex", f"[0:v]{pre}split=2[captioned_in][plain];[captioned_in]{ass_filter}[captioned]"])
         for video_map, destination in (("[captioned]", output), ("[plain]", clean)):
             args.extend(["-map", video_map, "-map", "1:a:0", *video, *sound, "-shortest", str(destination)])
     else:
         ass_filter = f"ass=filename={filter_path(ass_path)}"
-        args.extend(["-vf", ass_filter, "-map", "0:v:0", "-map", "1:a:0", *video, *sound, "-shortest", str(output)])
+        look_vf = os.environ.get("REBOX_LOOK_VF", "")
+        args.extend(["-vf", f"{look_vf},{ass_filter}" if look_vf else ass_filter, "-map", "0:v:0", "-map", "1:a:0", *video, *sound, "-shortest", str(output)])
     run_checked(args)
 
 
@@ -625,6 +629,8 @@ def main() -> int:
             "w": width,
             "h": height,
             "env": story.get("env", "day"),
+            **({"light": rebox_look.light_spec(story.get("cahaya"))} if cowok.edition() == "vip" and rebox_look.light_spec(story.get("cahaya")) else {}),
+            **({"handheld": float((story.get("look") or {}).get("handheld", 0))} if cowok.edition() == "vip" and (story.get("look") or {}).get("handheld") else {}),
             "cast": cast_spec,
             "models": models,
             "faces": faces,
@@ -635,6 +641,8 @@ def main() -> int:
             "draft": bool(args.draft),
         }
         timeline_path.write_text(json.dumps(spec, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+        if cowok.edition() == "vip":
+            os.environ["REBOX_LOOK_VF"] = rebox_look.ffmpeg_filter(story.get("look"))
         _, _, ass_path = write_captions(output_dir, title, story, timeline, width, height)
 
         if renderer == "webgl":
@@ -653,7 +661,12 @@ def main() -> int:
                 if first < len(voice) and last > first:
                     voice[first:last] += samples[: last - first]
         tts.save_wav(output_dir / "voice.wav", voice[: int(total * audio.SR)])
+        if cowok.edition() == "vip":      # SFX mulai 2 frame lebih awal dari visualnya: terasa sinkron (lebih lambat terasa rusak)
+            sound_events = [{**ev, "t": max(0.0, round(float(ev["t"]) - 0.06, 3))} if isinstance(ev, dict) and "t" in ev else ev for ev in sound_events]
         audio.mix(voice, sound_events, total, (story.get("mood", "fun") if story.get("music") is True else "none"), str(output_dir / "mix.wav"))
+        if cowok.edition() == "vip":
+            if audio.loudnorm_two_pass(str(output_dir / "mix.wav")):
+                os.environ["REBOX_AUDIO_DONE"] = "1"      # sudah dinormalisasi dua tahap; encoder tidak perlu loudnorm lagi
 
         main_video = output_dir / f"{slug}.mp4"
         clean_video = output_dir / f"{slug}_tanpa_teks.mp4"

@@ -90,6 +90,12 @@ def validate_story(data: Any) -> list[str]:
         errors.append(f"'env' harus salah satu dari: {', '.join(sorted(ENVIRONMENTS))}.")
     if "music" in data and not isinstance(data["music"], bool):
         errors.append("'music' harus true atau false.")
+    if "look" in data or "cahaya" in data:
+        if cowok.edition() != "vip":
+            errors.append("'look' dan 'cahaya' adalah fitur Animasi Rebox VIP.")
+        else:
+            import look as rebox_look
+            errors.extend(rebox_look.validate(data.get("look"), data.get("cahaya")))
     mood = data.get("mood", "fun")
     if not isinstance(mood, str) or mood not in MOODS:
         errors.append(f"'mood' harus salah satu dari: {', '.join(sorted(MOODS))}.")

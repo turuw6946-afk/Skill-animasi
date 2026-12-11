@@ -126,3 +126,30 @@ def mix(voice, sfx, dur, mood, out, music_db=-17, sfx_db=-8):
     y = vv + m + s; y = np.tanh(y * 1.1) / np.tanh(1.1)
     with wave.open(os.fspath(out), 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(y, -1, 1) * 32767).astype(np.int16).tobytes())
+
+
+def loudnorm_two_pass(wav_path: str, target: float = -14.0, peak: float = -1.5) -> bool:
+    """Normalisasi dua tahap (ukur lalu terapkan) ke -14 LUFS, puncak <= -1.5 dBTP. True bila berhasil.
+    Satu tahap loudnorm meleset ~2 LU pada klip pendek/dinamis; dua tahap mendarat di sasaran."""
+    import json as _json, re as _re, subprocess as _sp, shutil as _sh, os as _os
+    # kompresor ringan dulu: letusan/benturan yang sangat runcing tidak boleh membatasi kenyaringan seluruh klip
+    pre = wav_path + ".pre.wav"
+    c = _sp.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", wav_path, "-af",
+                 "acompressor=threshold=0.12:ratio=5:attack=3:release=90:makeup=2,alimiter=limit=0.9:level=disabled", "-ar", "44100", "-ac", "1", pre], capture_output=True, text=True)
+    if c.returncode == 0 and _os.path.exists(pre):
+        _sh.move(pre, wav_path)
+    p1 = _sp.run(["ffmpeg", "-hide_banner", "-i", wav_path, "-af", f"loudnorm=I={target}:TP={peak}:LRA=11:print_format=json", "-f", "null", "-"], capture_output=True, text=True)
+    m = _re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", p1.stderr, _re.S)
+    if not m:
+        return False
+    d = _json.loads(m.group(0))
+    if d.get("input_i") in ("-inf", None):
+        return False
+    tmp = wav_path + ".ln.wav"
+    af = (f"loudnorm=I={target}:TP={peak}:LRA=11:measured_I={d['input_i']}:measured_TP={d['input_tp']}:measured_LRA={d['input_lra']}"
+          f":measured_thresh={d['input_thresh']}:offset={d['target_offset']}:linear=true,alimiter=limit=0.84:level=disabled")
+    p2 = _sp.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", wav_path, "-af", af, "-ar", "44100", "-ac", "1", tmp], capture_output=True, text=True)
+    if p2.returncode != 0 or not _os.path.exists(tmp):
+        return False
+    _sh.move(tmp, wav_path)
+    return True

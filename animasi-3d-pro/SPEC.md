@@ -212,3 +212,18 @@ Dengan `hold`, senjata api dipegang dengan lengan terulur ke depan dan laras men
 | `swing` | `rafi swing` | Mengayunkan senjata jarak dekat (bat, golok, kapak, dll): angkat ke atas kepala lalu menghantam turun, dengan puntiran badan. |
 
 Hanya edisi VIP; di Free ditolak. Contoh: `examples/tembak-demo.json`. Aksi ini bisa dijalankan sambil `go`/`run`.
+
+### Tampilan film dan cahaya VIP
+
+| Field story | Nilai | Efek |
+|---|---|---|
+| `look.grade` | `netral`, `hangat`, `dingin`, `sinema`, `gelap`, `pudar` | Grade warna (ffmpeg) di jalur WebGL dan Blender |
+| `look.grain`, `look.vignette`, `look.glow` | 0 sampai 1 | Butiran film, gelap tepi, kilau lembut area terang |
+| `look.handheld` | 0 sampai 1 | Getar kamera halus sepanjang video (0,2–0,4 disarankan) |
+| `cahaya` | `siang`, `hangat`, `senja`, `dingin`, `horor`, `studio` | Mengubah matahari, langit, dan kabut env yang dipilih |
+
+Setiap `shoot` mengguncang kamera secara otomatis. Di edisi VIP semua SFX digeser 0,06 s lebih awal, dan mix suara dinormalkan dua tahap (−14 LUFS, puncak ≤ −1,5 dBTP). Contoh: `examples/look-demo.json`.
+
+### Pemeriksa video VIP
+
+`python3 scripts/verify_video.py hasil.mp4 --sheet lembar.png` memeriksa stream, layar hitam, gambar beku, kenyaringan, puncak sebenarnya, dan membuat lembar kontak. Panduan kerja ada di `references/vip/` (sinematografi dan cahaya, gerak dan timing, suara dan mixing, daftar periksa) dengan sumber di `references/vip/CREDITS.md`.
