@@ -32,9 +32,10 @@ CHAR_ACTIONS = {
     "point", "shock", "laugh", "sad", "bonk", "fall", "up", "dance", "look",
     "face", "hold", "drop", "pop", "hide", "show", "sparkle", "say", "idle",
 }
+VIP_ACTIONS = {"aim", "shoot", "swing"}
 PROP_ACTIONS = {"to", "arc", "spin", "stop", "bob", "pop", "hide", "show", "shake", "grow"}
 FACES = {"neutral", "happy", "sad", "angry", "shock", "sleepy", "love", "smug", "evil"}
-SFX = {"jump", "land", "pop", "bonk", "whoosh", "shock", "ding", "confetti"}
+SFX = {"jump", "land", "pop", "bonk", "whoosh", "shock", "ding", "confetti", "tembak"}
 FX = {"confetti", "sparkle", "puff"}
 ID_RE = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -254,7 +255,10 @@ def validate_story(data: Any) -> list[str]:
                 elif len(args) > 2:
                     errors.append(f"{action_where}: target efek cukup satu nama atau dua angka koordinat.")
             elif subject in cast:
-                if verb not in CHAR_ACTIONS:
+                if verb in VIP_ACTIONS and cowok.edition() != "vip":
+                    errors.append(f"{action_where}: aksi '{verb}' adalah fitur Animasi Rebox VIP.")
+                    continue
+                if verb not in CHAR_ACTIONS and verb not in VIP_ACTIONS:
                     errors.append(f"{action_where}: aksi karakter '{verb}' tidak dikenal.")
                     continue
                 if verb == "face" and (len(args) != 1 or args[0] not in FACES):

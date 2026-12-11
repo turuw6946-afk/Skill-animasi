@@ -1,0 +1,63 @@
+{
+ "title": "Demo Bidik dan Tembak VIP",
+ "env": "gorebox_void",
+ "voice": "ardi",
+ "cast": {
+  "rafi": {
+   "model": "cowok",
+   "shirt": "hitam",
+   "pants": "jeans",
+   "at": [
+    -3,
+    0
+   ],
+   "hide": true
+  },
+  "sinta": {
+   "model": "cewek",
+   "shirt": "merah",
+   "pants": "hitam",
+   "at": [
+    -3,
+    -1.4
+   ],
+   "hide": true
+  }
+ },
+ "props": {
+  "pst": {
+   "k": "revolver",
+   "at": [
+    -2.2,
+    0.9,
+    0.9
+   ]
+  },
+  "sg": {
+   "k": "senapan_1",
+   "at": [
+    -2.2,
+    0.9,
+    -0.8
+   ]
+  }
+ },
+ "shots": [
+  {
+   "say": "Satu dua tiga empat lima.",
+   "cam": "med rafi",
+   "do": [
+    "rafi pop",
+    "sinta pop",
+    "rafi hold pst",
+    "sinta hold sg",
+    "rafi aim",
+    "sinta aim",
+    "rafi go 2 0 3",
+    "sinta go 2 -1.4 3",
+    "rafi shoot 3 .5",
+    "sinta shoot 4 .35"
+   ]
+  }
+ ]
+}

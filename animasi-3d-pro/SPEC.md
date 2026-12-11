@@ -202,3 +202,13 @@ Di edisi VIP, `props.<nama>.k` menerima model asli (warna dari palet tekstur, uk
 - `robot` (Robot Observer, tinggi ±1,9 m; bisa diatur dengan `s`)
 
 Dengan `hold`, senjata api dipegang dengan lengan terulur ke depan dan laras mengikuti arah badan; senjata jarak dekat dipegang seperti barang biasa. Contoh: `examples/senjata-demo.json`. Di edisi Free `k` ini ditolak (fitur VIP). Aset dibuat oleh `scripts/build_senjata.py`.
+
+### Aksi VIP: bidik, tembak, ayun
+
+| Aksi | Contoh | Efek |
+|---|---|---|
+| `aim` / `aim off` | `rafi aim` | Mengangkat senjata api yang sedang dipegang (`hold`) ke posisi bidik: lengan terulur, tangan penyangga menyilang, badan sedikit memutar. `aim off` menurunkannya. |
+| `shoot [jumlah] [jeda]` | `rafi shoot 3 .4` | Menembak: hentakan lengan dan badan, kilatan di moncong, suara letusan (`tembak`). Otomatis membidik. |
+| `swing` | `rafi swing` | Mengayunkan senjata jarak dekat (bat, golok, kapak, dll): angkat ke atas kepala lalu menghantam turun, dengan puntiran badan. |
+
+Hanya edisi VIP; di Free ditolak. Contoh: `examples/tembak-demo.json`. Aksi ini bisa dijalankan sambil `go`/`run`.

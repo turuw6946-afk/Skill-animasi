@@ -222,7 +222,7 @@ def blender_sfx(events: list[dict[str, Any]], duration: float) -> list[dict[str,
     cues: list[dict[str, Any]] = []
 
     def add(time: float, kind: str, volume: float = 1.0) -> None:
-        if kind in {"jump", "land", "pop", "bonk", "whoosh", "shock", "ding", "confetti"} and 0 <= time < duration:
+        if kind in {"jump", "land", "pop", "bonk", "whoosh", "shock", "ding", "confetti", "tembak"} and 0 <= time < duration:
             cues.append({"t": round(time, 3), "k": kind, "v": max(0.0, min(2.0, volume))})
 
     for event in events:

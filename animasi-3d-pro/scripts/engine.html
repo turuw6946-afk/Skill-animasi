@@ -251,7 +251,7 @@ class Char{constructor(n,o){this.n=n;this.o=o;this.c=hex(o.c||'#ff7a59');this.hc
 // A held prop flies from where it lay into the hand (short arc), then follows the hand.
 function placeHeld(c,hx,hy,hz){const pr=props[c.hold];if(!pr)return;if(WEAPONS_.has(pr.k)&&pr.k!=='robot')pr.ry=c.yaw;const t=c.holdT==null?-9:T-c.holdT,b=ease(cl(t/.45,0,1)),f=c.holdFrom;
  if(f&&b<1)pr.p=[lerp(f[0],hx,b),lerp(f[1],hy,b)+Math.sin(b*Math.PI)*.18,lerp(f[2],hz,b)];else pr.p=[hx,hy,hz]}
-const DOLLS={};const WEAPONS_=new Set(),WJ=new Map();
+const DOLLS={};const WEAPONS_=new Set(),WJ=new Map(),WL=new Map();
 function dollMeshes(asset){const out={};
  for(const[pn,part]of Object.entries(asset.parts)){const ms={};
   for(const[rn,m]of Object.entries(part.meshes)){const P=[],I=[],n=m.p.length/3;
@@ -274,7 +274,7 @@ class CharM extends Char{
   this.sm('ar',m.arm,10,1,dt);this.sm('al',m.arml,10,1,dt);this.sm('sr',-m.arms,9,.95,dt);this.sm('sl',-m.armls,9,.95,dt);
   this.sm('hy',lv[0]*.5,7,.9,dt);this.sm('hp',-lv[1]*.3,7,.9,dt);
   this.sm('lean',-m.lean*1.3,8,.95,dt);this.sm('bx',m.x,10,1,dt);this.sm('by',m.y,12,1,dt);
-  this.sm('hk',this.hold?1:0,8,.95,dt);
+  this.sm('hk',this.hold?1:0,8,.95,dt);this.sm('am',this.aim&&this.hold?1:0,11,.9,dt);this.rc=Math.max(0,(this.rc||0)-dt*5.5);this.fl=Math.max(0,(this.fl||0)-dt*18);
   const tr=this.trk,fi=tr?Math.min(tr.open.length-1,Math.max(0,Math.round(T*FPS))):0;this.sm('sp',tr?tr.open[fi]:0,9,1,dt)}
  build(){const m=this.m,sc=this.sc,fx=FACE[this.face]||FACE.happy;const k=this.pop*this.vis;if(k<.01)return;
   const K=n=>this.k[n]?this.k[n][0]:0,w=K('ga'),run=w>1.25,sy=1+this.q,sxz=1/Math.sqrt(Math.max(.3,sy)),ph=this.ph;
@@ -295,12 +295,12 @@ class CharM extends Char{
    const Lg=mul(R,trs(P[0],P[1],P[2],-L.a,0,0,1,1,1));part(Lg,pn);
    if(D[pn+'_low']){const Q=D[pn+'_low'].pivot;part(mul(Lg,trs(Q[0]-P[0],Q[1]-P[1],Q[2]-P[2],L.kf,0,0,1,1,1)),pn+'_low')}}
   // ---- spine: lean forward from the hips, twist against the legs, breathe ----
-  const lean=K('lean')+(run?.06:0)*w/1.7+.012*breath*idl,tw=Math.sin(ph)*(run?.12:.07)*Math.min(w,1.4)+stance*.03;
+  const am0=K('am'),swg=this.swg==null?0:Math.sin(Math.min(1,this.swg)*Math.PI),lean=K('lean')+(run?.06:0)*w/1.7+.012*breath*idl-am0*.04-(this.rc||0)*.05+swg*.28,tw=Math.sin(ph)*(run?.12:.07)*Math.min(w,1.4)+stance*.03-am0*.2+(this.swg==null?0:(this.swg<.32?-.5*this.swg/.32:-.5+1.1*Math.min(1,(this.swg-.32)/.3)))*.7;
   const U=mul(mul(R,trs(0,hipY,0,lean,tw,stance*-.02,1,1,1)),trs(0,-hipY+breath*.003,0,0,0,0,1,1,1));
   part(U,'torso');
   if(this.vipWound>=2){const bl=hex('#6e0a10'),dk=hex('#4b0408');push(M.box,mul(U,trs(.07,J.shoulder_y-.2,.12,0,0,.6,.075,.032,.01)),bl,'matte');push(M.box,mul(U,trs(.1,J.shoulder_y-.26,.121,0,0,.15,.018,.05+(this.vipWound>2?.06:0),.01)),dk,'matte');push(M.box,mul(U,trs(.035,J.shoulder_y-.27,.121,0,0,0,.012,.03,.01)),dk,'matte')}
   // ---- arms: shoulder flex g (forward +), outward angle, elbow flex e ----
-  const hk=K('hk'),gs=K('sp')*idl;this.hand=this.hand||[0,1,0];
+  const hp0=()=>this.hold&&props[this.hold]&&WJ.get(props[this.hold].k)==='gun';const hk=K('hk'),gs=K('sp')*idl;this.hand=this.hand||[0,1,0];
   const sh=Math.sin(ph);
   for(const sd of[1,-1]){const r=sd>0,pn=r?'arm_l':'arm_r',P=D[pn].pivot;
    const walkG=-sd*(run?.95:.6)*Math.min(w,1.5)*sh;                       // opposite to the same-side leg
@@ -308,11 +308,19 @@ class CharM extends Char{
    let g=(r?K('sr'):K('sl'))+walkG*(r&&hk>.5?.15:1)+beat*(.38+.3*Math.sin(ph2))+.05*breath*idl;
    let out=(r?K('ar'):K('al'))+.1+beat*.2*Math.sin(ph2*1.3)+.03*Math.sin(T*1.1+this.seed+sd)*idl;
    let e=.2+.06*Math.sin(T*1.3+this.seed+sd)*idl+Math.max(0,g)*.55+(run?.8:.0)*Math.min(1,w/1.7)+beat*.5*(.5+.5*Math.sin(ph2));
-   if(r){const hp=this.hold&&props[this.hold],gun=hp&&WJ.get(hp.k)==='gun';if(gun){out=lerp(out,.12,hk);g=lerp(g,1.5,hk);e=lerp(e,.25,hk)}else{out=lerp(out,.3,hk);g=lerp(g,1.0,hk);e=lerp(e,1.15,hk)}}
+   const hp=this.hold&&props[this.hold],gun=hp&&WJ.get(hp.k)==='gun',am=K('am'),rc=this.rc||0,long=gun&&(WL.get(hp.k)||0)>.6;
+   if(r){if(gun){out=lerp(out,.12,hk);g=lerp(g,1.12,hk);e=lerp(e,.55,hk);                                   // low-ready carry
+     g=lerp(g,1.5-rc*.2,am);e=lerp(e,.22+rc*.45,am);out=lerp(out,.1,am)}                                          // aim + recoil
+    else{out=lerp(out,.3,hk);g=lerp(g,1.0,hk);e=lerp(e,1.15,hk)}}
+   else if(gun&&hk>.01){const sup=hk*(.35+.65*am);                                                              // support hand reaches across to the gun
+     g=lerp(g,long?1.42:1.36,sup);out=lerp(out,long?-.1:-.5,sup);e=lerp(e,long?.3:.75,sup)}
+   if(this.swg!=null){const u=this.swg,k=u<.3?ease(u/.3):1-ease((u-.3)/.7)*0,s=u<.32?ease(u/.32):1;                  // melee swing: wind up overhead, strike down
+     if(r){g=u<.32?lerp(g,2.55,s):lerp(2.55,.25,ease((u-.32)/.3));e=u<.32?.9:lerp(.9,.15,ease((u-.32)/.3));out=.15}}
    const Ar=mul(U,trs(P[0],P[1],P[2],-g,0,sd*(out-Math.PI/2),1,1,1));part(Ar,pn);
    if(hasLow){const Q=D[pn+'_low'].pivot,Al=mul(Ar,trs(Q[0]-P[0],Q[1]-P[1],Q[2]-P[2],0,-sd*e,0,1,1,1));part(Al,pn+'_low');
     if(r)this.hand=vtx(Al,sd*(J.hand_reach-J.elbow_len)*.8,0,0)}
    else if(r)this.hand=vtx(Ar,J.hand_reach*.72,0,0)}
+  if((this.fl||0)>0&&hp0()){const q=props[this.hold],len=(WL.get(q.k)||.5)*.6,yw=this.yaw,fx=this.hand[0]+Math.sin(yw)*len,fz=this.hand[2]+Math.cos(yw)*len;push(M.sph,trs(fx,this.hand[1]+.03,fz,0,0,0,.16*this.fl,.16*this.fl,.16*this.fl),hex('#ffd45a'),'glow');push(M.sph,trs(fx,this.hand[1]+.03,fz,0,0,0,.28*this.fl,.28*this.fl,.28*this.fl),hex('#ff7a1a'),'glow')}
   // ---- head: follows the look target; keeps level while the body leans/twists ----
   const lv=this.lookVec(),P=D.head.pivot,tr=this.trk;
   const fi=tr?Math.min(tr.blink.length-1,Math.max(0,Math.round(T*FPS))):0;
@@ -427,6 +435,9 @@ const VERBS={
  pop:(c,a)=>{c.vis=1;c.pop=0;c.add({dur:.5,f:(u)=>{c.pop=backO(u)},end:c=>{c.pop=1}});sfxAdd('pop');puff(c.p[0]||c.p[0],c.p[2],4)},
  hide:c=>{c.vis=0},show:c=>{c.vis=1;c.pop=1},
  hold:(c,a)=>{const pr=props[a[0]];for(const o of Object.values(chars))if(o!==c&&o.hold===a[0])o.hold=null;c.hold=a[0];c.holdT=T;c.holdFrom=pr?[...pr.p]:null;sfxAdd('pop',.4)},
+ aim:(c,a)=>{c.aim=a[0]!=='off'},
+ shoot:(c,a)=>{const n=Math.max(1,Math.min(12,+a[0]||1)),gap=+a[1]||.16;for(let i=0;i<n;i++)c.add({dur:i*gap+.01,f:()=>{},end:()=>{c.aim=true;c.rc=1;c.fl=1;sfxAdd('tembak',.9)}})},
+ swing:(c,a)=>{c.add({dur:.62,f:u=>{c.swg=u},end:()=>{c.swg=null}});sfxAdd('whoosh',.7);c.add({dur:.01,f:()=>{},end:()=>sfxAdd('bonk',.5)})},
  drop:c=>{const n=c.hold,pr=n&&props[n];c.hold=null;if(pr){const p0=[...pr.p],gy=c.holdFrom?c.holdFrom[1]:0;pr.add({dur:.28,f:u=>{pr.p=[p0[0],lerp(p0[1],gy,u*u),p0[2]]},end:()=>{pr.p=[p0[0],gy,p0[2]];sfxAdd('land',.4)}})}},
  sparkle:c=>{sparkle(c.p[0],1.2,c.p[2],10);sfxAdd('ding')},
  flip:c=>{const p0=c.pitch0||0;c.add({dur:.8,f:(u,e,m)=>{m.pitch=-u*6.283;m.y=Math.sin(u*3.14)*1.2}});sfxAdd('whoosh',.8)},
@@ -481,7 +492,7 @@ function setup(spec){SPEC=spec;FPS=spec.fps||30;W=spec.w;H=spec.h;cv.width=W;cv.
  const flatMesh=(p)=>{const P=[],I=[],n=p.length/9;for(let t=0;t<n;t++){const a=[p[t*9]/1000,p[t*9+1]/1000,p[t*9+2]/1000],b=[p[t*9+3]/1000,p[t*9+4]/1000,p[t*9+5]/1000],c=[p[t*9+6]/1000,p[t*9+7]/1000,p[t*9+8]/1000];
    let ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
    for(const q of[a,b,c]){P.push(q[0],q[1],q[2],nx,ny,nz);I.push(I.length)}}return mk(P,I)};
- for(const[mn,asset]of Object.entries(spec.models||{})){if(mn==='senjata'||mn==='robot'){const items=mn==='robot'?{robot:asset}:asset;for(const[id,w]of Object.entries(items)){const parts=[];w.grup.forEach((g,i)=>{M['w_'+id+'_'+i]=flatMesh(g.p);parts.push(['w_'+id+'_'+i,0,0,0,1,1,1,g.c,'shiny'])});const sc=id==='robot'?1.9:1;PK[id]=()=>parts.map(q=>[q[0],0,0,0,sc,sc,sc,q[7],q[8]]);WEAPONS_.add(id);WJ.set(id,w.jenis)}continue}if(mn==='aksesori'){for(const[an,am]of Object.entries(asset)){const P=[],I=[],n=am.p.length/3;for(let i=0;i<n;i++){P.push(am.p[i*3],am.p[i*3+1],am.p[i*3+2],am.n[i*3],am.n[i*3+1],am.n[i*3+2]);I.push(i)}M['acc_'+an]=mk(P,I)}continue}if(asset.parts)DOLLS[mn]=dollMeshes(asset);else if(mn==='pohon')for(const[rn,m]of Object.entries(asset.meshes)){const P=[],I=[],n=m.p.length/3;for(let i=0;i<n;i++){P.push(m.p[i*3],m.p[i*3+1],m.p[i*3+2],m.n[i*3],m.n[i*3+1],m.n[i*3+2]);I.push(i)}M['pohon_'+rn]=mk(P,I)}}
+ for(const[mn,asset]of Object.entries(spec.models||{})){if(mn==='senjata'||mn==='robot'){const items=mn==='robot'?{robot:asset}:asset;for(const[id,w]of Object.entries(items)){const parts=[];w.grup.forEach((g,i)=>{M['w_'+id+'_'+i]=flatMesh(g.p);parts.push(['w_'+id+'_'+i,0,0,0,1,1,1,g.c,'shiny'])});const sc=id==='robot'?1.9:1;PK[id]=()=>parts.map(q=>[q[0],0,0,0,sc,sc,sc,q[7],q[8]]);WEAPONS_.add(id);WJ.set(id,w.jenis);WL.set(id,w.ukuran?w.ukuran[2]:0)}continue}if(mn==='aksesori'){for(const[an,am]of Object.entries(asset)){const P=[],I=[],n=am.p.length/3;for(let i=0;i<n;i++){P.push(am.p[i*3],am.p[i*3+1],am.p[i*3+2],am.n[i*3],am.n[i*3+1],am.n[i*3+2]);I.push(i)}M['acc_'+an]=mk(P,I)}continue}if(asset.parts)DOLLS[mn]=dollMeshes(asset);else if(mn==='pohon')for(const[rn,m]of Object.entries(asset.meshes)){const P=[],I=[],n=m.p.length/3;for(let i=0;i<n;i++){P.push(m.p[i*3],m.p[i*3+1],m.p[i*3+2],m.n[i*3],m.n[i*3+1],m.n[i*3+2]);I.push(i)}M['pohon_'+rn]=mk(P,I)}}
  for(const[n,o]of Object.entries(spec.cast||{})){if(o.model&&o.model!=='chibi'&&!DOLLS[o.model])throw new Error('model '+o.model+' tidak ada di timeline (spec.models)');chars[n]=(o.model&&o.model!=='chibi')?new CharM(n,o):new Char(n,o)}
  for(const[n,o]of Object.entries(spec.props||{}))props[n]=new Prop(n,o);
  evs=(spec.events||[]).slice().sort((a,b)=>a.t-b.t);

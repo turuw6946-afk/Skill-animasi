@@ -50,7 +50,13 @@ def s_shock(v=1): return s_whoosh(.5 * v)[:int(.3 * SR)]           # tarikan nap
 def s_ding(v=1): return _tick(.08, 3, .6 * v)                     # ketukan kayu
 def s_confetti(v=1):
     t = tt(.7); return lp(rng.standard_normal(len(t)), 4) * np.exp(-t * 7) * .5 * v
-SFX = {'jump': s_boing, 'land': s_land, 'pop': s_pop, 'bonk': s_bonk, 'whoosh': s_whoosh, 'shock': s_shock, 'ding': s_ding, 'confetti': s_confetti}
+def s_tembak(v=1):     # letusan: retakan derau + dentuman rendah + gema singkat
+    t = tt(.5); n = rng.standard_normal(len(t))
+    crack = lp(n, 2.5) * np.exp(-t * 70) * 2.2
+    boom = np.sin(2 * np.pi * np.cumsum(90 * np.exp(-t * 14) + 38) / SR) * np.exp(-t * 12) * 1.3
+    tail = lp(n, 40) * np.exp(-t * 9) * .45
+    return (crack + boom + tail) * .4 * v
+SFX = {'tembak': s_tembak, 'jump': s_boing, 'land': s_land, 'pop': s_pop, 'bonk': s_bonk, 'whoosh': s_whoosh, 'shock': s_shock, 'ding': s_ding, 'confetti': s_confetti}
 
 # ---------- Musik ----------
 MOODS = {  # bpm, akor (akar Hz, mayor?), skala semiton arpeggio
