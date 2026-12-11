@@ -1,0 +1,83 @@
+{
+ "title": "Demo Senjata VIP",
+ "env": "gorebox",
+ "voice": "ardi",
+ "cast": {
+  "rafi": {
+   "model": "cowok",
+   "shirt": "hitam",
+   "pants": "jeans",
+   "at": [
+    -1.2,
+    0
+   ],
+   "hide": true
+  },
+  "sinta": {
+   "model": "cewek",
+   "shirt": "merah",
+   "pants": "hitam",
+   "kacamata": "hitam",
+   "at": [
+    1.2,
+    0
+   ],
+   "hide": true
+  }
+ },
+ "props": {
+  "pst": {
+   "k": "revolver",
+   "at": [
+    -1.2,
+    0.9,
+    0.9
+   ]
+  },
+  "sg": {
+   "k": "shotgun",
+   "at": [
+    1.2,
+    0.9,
+    0.9
+   ]
+  },
+  "bt": {
+   "k": "bat",
+   "at": [
+    0,
+    0.5,
+    1.2
+   ]
+  },
+  "rb": {
+   "k": "robot",
+   "at": [
+    0,
+    0,
+    -3
+   ],
+   "ry": 3.14
+  }
+ },
+ "shots": [
+  {
+   "say": "Ambil senjatamu.",
+   "cam": "wide +cut",
+   "do": [
+    "rafi pop",
+    "sinta pop",
+    "rafi hold pst",
+    "sinta hold sg"
+   ]
+  },
+  {
+   "say": "Siap.",
+   "cam": "wide",
+   "do": [
+    "rafi face angry",
+    "sinta face smug"
+   ]
+  }
+ ]
+}

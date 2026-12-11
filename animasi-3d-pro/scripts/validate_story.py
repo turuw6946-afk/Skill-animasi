@@ -142,7 +142,10 @@ def validate_story(data: Any) -> list[str]:
             errors.append(f"props.{name} harus berupa objek.")
             continue
         kind = prop.get("k", "ball")
-        if not isinstance(kind, str) or kind not in PROPS:
+        if isinstance(kind, str) and kind in cowok.VIP_PROPS and cowok.edition() != "vip":
+            errors.append(f"props.{name}.k='{kind}' adalah fitur Animasi Rebox VIP (senjata dan robot).")
+            continue
+        if not isinstance(kind, str) or (kind not in PROPS and not (cowok.edition() == "vip" and kind in cowok.VIP_PROPS)):
             errors.append(f"props.{name}.k='{kind}' tidak dikenal. Pilih: {', '.join(sorted(PROPS))}.")
         at = prop.get("at", [0, 0])
         if not isinstance(at, list) or len(at) not in (2, 3) or not all(_number(v) for v in at):

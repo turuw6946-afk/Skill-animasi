@@ -608,6 +608,15 @@ def main() -> int:
         vip_asset = SKILL_ROOT / "assets" / "vip" / "aksesori.json"
         if cowok.edition() == "vip" and vip_asset.exists():
             models["aksesori"] = json.loads(vip_asset.read_text(encoding="utf-8"))
+        if cowok.edition() == "vip":
+            used = {p.get("k") for p in (story.get("props") or {}).values() if isinstance(p, dict)} & set(cowok.VIP_PROPS)
+            gun_file = SKILL_ROOT / "assets" / "vip" / "senjata.json"
+            if used - {"robot"} and gun_file.exists():
+                allg = json.loads(gun_file.read_text(encoding="utf-8"))
+                models["senjata"] = {k: allg[k] for k in used if k in allg}
+            robot_file = SKILL_ROOT / "assets" / "vip" / "robot.json"
+            if "robot" in used and robot_file.exists():
+                models["robot"] = json.loads(robot_file.read_text(encoding="utf-8"))
         tree_asset = SKILL_ROOT / "assets" / "pohon.json"
         if tree_asset.exists():
             models["pohon"] = json.loads(tree_asset.read_text(encoding="utf-8"))

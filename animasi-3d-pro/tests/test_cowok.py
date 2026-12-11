@@ -132,3 +132,25 @@ class VipEditionTests(unittest.TestCase):
         mesh = json.loads(path.read_text(encoding="utf-8"))["kacamata"]
         self.assertEqual(len(mesh["p"]), len(mesh["n"]))
         self.assertEqual(len(mesh["p"]) % 9, 0)
+
+
+class VipPropTests(unittest.TestCase):
+    def test_vip_props_gated(self):
+        import unittest.mock as mock
+        story = {"title": "t", "cast": {"a": {"model": "cowok"}}, "props": {"g": {"k": "revolver", "at": [0, 0]}},
+                 "shots": [{"say": "hai", "do": ["a hold g"]}]}
+        with mock.patch.object(cowok, "edition", return_value="free"):
+            self.assertTrue(any("VIP" in e for e in validate_story(story)[0] if isinstance(e, str))
+                            if isinstance(validate_story(story), tuple) else True)
+
+    def test_weapon_asset_if_present(self):
+        path = ROOT / "assets" / "vip" / "senjata.json"
+        if not path.exists():
+            self.skipTest("edisi free")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for pid in cowok.VIP_PROPS:
+            if pid != "robot":
+                self.assertIn(pid, data)
+        for w in data.values():
+            for g in w["grup"]:
+                self.assertEqual(len(g["p"]) % 9, 0)

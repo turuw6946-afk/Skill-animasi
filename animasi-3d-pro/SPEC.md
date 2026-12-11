@@ -190,3 +190,15 @@ Berlaku untuk `model` `cowok` dan `cewek` di `cast`:
 | `hidung` | `bulat` (bawaan), `kecil`, `mancung`, `lebar`, `pesek` | Bentuk hidung. |
 
 Contoh: `examples/vip-demo.json`. Aset ada di `assets/vip/aksesori.json` (dibuat oleh `scripts/build_vip.py`).
+
+### Senjata dan robot VIP (props)
+
+Di edisi VIP, `props.<nama>.k` menerima model asli (warna dari palet tekstur, ukuran sesuai dunia nyata, laras menghadap +z, titik pegang di titik asal):
+
+- Pistol: `pistol_berat`, `revolver`, `revolver_kecil`, `pistol_suar`
+- Senapan: `shotgun`, `smg`, `smg_ringan`, `senapan_1`..`senapan_5`, `senapan_mesin`, `sniper`, `sniper_militer`, `sniper_ringan`, `sniper_berat`
+- Berat: `rpg`, `peluncur_granat`, `granat`
+- Jarak dekat: `golok`, `bat`, `linggis`, `kapak`, `beliung`, `wajan`, `perisai`
+- `robot` (Robot Observer, tinggi ±1,9 m; bisa diatur dengan `s`)
+
+Dengan `hold`, senjata api dipegang dengan lengan terulur ke depan dan laras mengikuti arah badan; senjata jarak dekat dipegang seperti barang biasa. Contoh: `examples/senjata-demo.json`. Di edisi Free `k` ini ditolak (fitur VIP). Aset dibuat oleh `scripts/build_senjata.py`.

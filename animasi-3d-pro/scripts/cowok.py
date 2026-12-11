@@ -81,6 +81,11 @@ NOSES = {"bulat": (1.0, 1.0, 1.0), "kecil": (.7, .75, .7), "mancung": (.85, 1.45
 WOUNDS = {"": 0, "tidak": 0, "ringan": 1, "sedang": 2, "parah": 3}
 
 
+VIP_PROPS = ("pistol_berat", "revolver", "revolver_kecil", "pistol_suar", "shotgun", "smg", "smg_ringan", "senapan_1", "senapan_2",
+             "senapan_3", "senapan_4", "senapan_5", "senapan_mesin", "sniper", "sniper_militer", "sniper_ringan", "sniper_berat",
+             "rpg", "peluncur_granat", "granat", "golok", "bat", "linggis", "kapak", "beliung", "wajan", "perisai", "robot")
+
+
 def edition() -> str:
     """'vip' or 'free' from edition.json at the skill root (anything unreadable counts as free)."""
     try:
