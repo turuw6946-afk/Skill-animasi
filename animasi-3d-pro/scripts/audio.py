@@ -32,29 +32,24 @@ def add(buf, x, t, g=1.0):
     j = min(len(buf), i + len(x)); buf[i:j] += x[:j - i] * g
 
 # ---------- SFX ----------
-def s_boing(v=1):
-    t = tt(.32); f = 170 + 330 * (1 - np.exp(-t * 14)); ph = 2 * np.pi * np.cumsum(f * (1 + .06 * np.sin(2 * np.pi * 22 * t))) / SR
-    return np.sin(ph) * env_ad(len(t), .004, .12) * .8 * v
-def s_land(v=1):
-    t = tt(.28); f = 110 * np.exp(-t * 7) + 45; x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 14)
-    return (x + lp(rng.standard_normal(len(t)), 40) * np.exp(-t * 40) * .7) * .9 * v
-def s_pop(v=1):
-    t = tt(.16); f = 900 * np.exp(-t * 28) + 260; return np.sin(2 * np.pi * np.cumsum(f) / SR) * env_ad(len(t), .001, .035) * v
-def s_bonk(v=1):
-    t = tt(.4); f = 260 * np.exp(-t * 9) + 90; x = np.sin(2 * np.pi * np.cumsum(f) / SR) + .4 * np.sign(np.sin(2 * np.pi * np.cumsum(f * 2.01) / SR))
-    return (x * np.exp(-t * 11) * .6 + lp(rng.standard_normal(len(t)), 8) * np.exp(-t * 60) * .5) * v
+# Semua SFX berbasis derau/benturan lembut (tanpa nada sinus murni) supaya tidak terdengar seperti "tit tit" atau dengung.
+def _thump(f0, d, v, noise=.0, nlp=30):
+    t = tt(d); x = np.sin(2 * np.pi * np.cumsum(f0 * np.exp(-t * 18) + 40) / SR) * np.exp(-t / (d / 4))
+    if noise: x = x + lp(rng.standard_normal(len(t)), nlp) * np.exp(-t / (d / 6)) * noise
+    return x * v
+def _tick(d=.05, k=6, v=1):
+    t = tt(d); return lp(rng.standard_normal(len(t)), k) * np.exp(-t * 90) * 1.6 * v
+def s_boing(v=1): return _thump(140, .22, .6 * v, .25)          # tolakan kaki
+def s_land(v=1): return _thump(110, .26, .9 * v, .7, 40)         # mendarat
+def s_pop(v=1): return _tick(.06, 5, .8 * v)                      # klik lembut
+def s_bonk(v=1): return _thump(180, .34, .9 * v, .8, 12)         # benturan
 def s_whoosh(v=1):
     t = tt(.5); n = rng.standard_normal(len(t)); a = lp(n, 120); b = lp(n, 14); m = np.sin(np.pi * t / .5) ** 2; w = np.clip(t / .5, 0, 1)
     return ((a * (1 - w) + b * w) * m * 3.2) * .6 * v
-def s_shock(v=1):
-    t = tt(.55); f = 330 * (1 + .5 * np.clip(t / .3, 0, 1)); x = np.sin(2 * np.pi * np.cumsum(f) / SR) + .5 * np.sin(2 * np.pi * np.cumsum(f * 1.5) / SR)
-    return x * env_ad(len(t), .01, .22) * .45 * v
-def s_ding(v=1):
-    t = tt(1.0); return (np.sin(2 * np.pi * 1318.5 * t) + .5 * np.sin(2 * np.pi * 1975 * t) + .25 * np.sin(2 * np.pi * 2637 * t)) * env_ad(len(t), .002, .35) * .4 * v
+def s_shock(v=1): return s_whoosh(.5 * v)[:int(.3 * SR)]           # tarikan napas, bukan nada
+def s_ding(v=1): return _tick(.08, 3, .6 * v)                     # ketukan kayu
 def s_confetti(v=1):
-    t = tt(.9); x = lp(rng.standard_normal(len(t)), 5) * np.exp(-t * 30) * .9
-    for k in range(7): add(x, s_ding(.35)[:int(.4 * SR)] * (1 if k % 2 else .8), .05 + k * .06, 1)
-    return x * v
+    t = tt(.7); return lp(rng.standard_normal(len(t)), 4) * np.exp(-t * 7) * .5 * v
 SFX = {'jump': s_boing, 'land': s_land, 'pop': s_pop, 'bonk': s_bonk, 'whoosh': s_whoosh, 'shock': s_shock, 'ding': s_ding, 'confetti': s_confetti}
 
 # ---------- Musik ----------
@@ -101,6 +96,7 @@ def music(dur, mood='fun'):
     return buf[:int(dur * SR)]
 
 def mix(voice, sfx, dur, mood, out, music_db=-17, sfx_db=-8):
+    # mood 'none'/'off' (bawaan baru) = tanpa musik latar; musik hanya bila story meminta mood fun/calm/epic/spooky.
     """Render a repeatable mono mix; reject invalid durations before allocating buffers."""
     if not np.isfinite(dur) or dur <= 0:
         raise ValueError("dur harus berupa angka positif dan terbatas")
@@ -112,7 +108,7 @@ def mix(voice, sfx, dur, mood, out, music_db=-17, sfx_db=-8):
     if n < 1:
         raise ValueError("dur terlalu pendek untuk menghasilkan sampel audio")
     v = np.zeros(n); v[:min(n, len(voice))] = voice[:n]
-    mu = music(dur, mood); mu = mu / (np.max(np.abs(mu)) or 1)
+    mu = music(dur, mood) if mood in MOODS else np.zeros(n); mu = mu / (np.max(np.abs(mu)) or 1)
     e = lp(np.abs(v), int(.06 * SR)); e = e / (np.percentile(e[e > 1e-4], 90) if np.any(e > 1e-4) else 1); duck = 1 - .62 * lp(np.clip(e * 2.5, 0, 1), int(.25 * SR))
     m = mu * duck * 10 ** (music_db / 20) * 3
     s = np.zeros(n + SR)

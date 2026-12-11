@@ -33,7 +33,8 @@
 |---|---|---|
 | `title` | string | Wajib; dipakai untuk judul dan nama folder output. |
 | `env` | `day`, `sunset`, `night`, `candy`, `snow`, `gorebox` (arena sandbox abu-abu: tembok beton, peti kayu, tong, ramp, garis lantai), `gorebox_void` (lantai grid kosong), `gorebox_plains` (padang rumput), `gorebox_desert`, `gorebox_snow`, `gorebox_dock` (dermaga di atas air), `gorebox_pillars` (pilar-pilar); semua gaya GoreBox, properti penuh hanya di WebGL | `day`. |
-| `mood` | `fun`, `calm`, `epic`, `spooky` | `fun`; memilih skor musik prosedural. |
+| `music` | `true`/`false` | `false`; musik latar mati secara bawaan (tanpa dengung/nada "tit tit"). SFX memakai bunyi benturan/derau lembut, bukan nada. |
+| `mood` | `fun`, `calm`, `epic`, `spooky` | `fun`; skor musik prosedural, dipakai hanya bila `music` bernilai `true`. |
 | `caption_style` | `classic`, `mascot` | `classic`; `mascot` memakai caption putih tebal huruf kapital, outline hitam kuat, dan label nama pembicara. |
 | `font` | nama font terpasang | `Arial`, atau `Impact` untuk `mascot`; pilih font yang tersedia di mesin render. |
 | `voice` | `ardi`, `gadis`, `eleven:<voice_id>`, atau nama suara `...Neural` | `ardi`; suara fallback/global dan dasar profil otomatis pertama. |

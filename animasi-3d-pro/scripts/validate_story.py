@@ -87,6 +87,8 @@ def validate_story(data: Any) -> list[str]:
     env = data.get("env", "day")
     if not isinstance(env, str) or env not in ENVIRONMENTS:
         errors.append(f"'env' harus salah satu dari: {', '.join(sorted(ENVIRONMENTS))}.")
+    if "music" in data and not isinstance(data["music"], bool):
+        errors.append("'music' harus true atau false.")
     mood = data.get("mood", "fun")
     if not isinstance(mood, str) or mood not in MOODS:
         errors.append(f"'mood' harus salah satu dari: {', '.join(sorted(MOODS))}.")

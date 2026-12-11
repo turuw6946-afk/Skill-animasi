@@ -641,7 +641,7 @@ def main() -> int:
                 if first < len(voice) and last > first:
                     voice[first:last] += samples[: last - first]
         tts.save_wav(output_dir / "voice.wav", voice[: int(total * audio.SR)])
-        audio.mix(voice, sound_events, total, story.get("mood", "fun"), str(output_dir / "mix.wav"))
+        audio.mix(voice, sound_events, total, (story.get("mood", "fun") if story.get("music") is True else "none"), str(output_dir / "mix.wav"))
 
         main_video = output_dir / f"{slug}.mp4"
         clean_video = output_dir / f"{slug}_tanpa_teks.mp4"
