@@ -36,7 +36,7 @@ CHAR_ACTIONS = {
     "point", "shock", "laugh", "sad", "bonk", "fall", "up", "dance", "look",
     "face", "hold", "drop", "pop", "hide", "show", "sparkle", "say", "idle",
 }
-VIP_ACTIONS = {"aim", "shoot", "swing", "melayang", "turun"}
+VIP_ACTIONS = {"aim", "shoot", "swing"}
 PROP_ACTIONS = {"to", "arc", "spin", "stop", "bob", "pop", "hide", "show", "shake", "grow"}
 FACES = {"neutral", "happy", "sad", "angry", "shock", "sleepy", "love", "smug", "evil"}
 SFX = {"jump", "land", "pop", "bonk", "whoosh", "shock", "ding", "confetti", "tembak", "kejut", "guntur", "derit"}

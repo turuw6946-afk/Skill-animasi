@@ -189,15 +189,12 @@ class AtmosphereTests(unittest.TestCase):
             self.assertEqual(validate_story(self._story()), [])
         with mock.patch.object(cowok, "edition", return_value="free"):
             errors = " ".join(validate_story(self._story()))
-        for word in ("malam_hujan", "cuaca", "suasana", "pov", "kejut", "hantu"):
+        for word in ("malam_hujan", "cuaca", "suasana", "pov", "kejut"):
             self.assertIn(word, errors)
 
     def test_ghost_outfit_and_event_filter(self):
         from unittest import mock
         import look
-        with mock.patch.object(cowok, "edition", return_value="vip"):
-            out = cowok.resolve_outfit({"model": "cewek", "hantu": True})
-        self.assertEqual(out["eye"], "#ff2a1a")
         f = look.event_filter([{"who": "fx", "a": ["kejut"], "t": 5}, {"who": "fx", "a": ["kilat"], "t": 2}])
         self.assertIn("rgbashift", f)
         self.assertIn("between(t,5.000,5.500)", f)

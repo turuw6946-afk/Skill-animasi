@@ -30,9 +30,10 @@
    ],
    "yaw": 3.14
   },
-  "hantu": {
+  "warga": {
    "model": "cewek",
-   "hantu": true,
+   "shirt": "abu tua",
+   "pants": "hitam",
    "at": [
     0.3,
     -9
@@ -141,18 +142,18 @@
    "say": "Tapi malam ini aku harus masuk.",
    "cam": "pov aku",
    "do": [
-    "hantu show",
-    "hantu melayang 0.25",
-    "hantu go 0 -5.8 4",
+    "warga show",
+    "warga face sad",
+    "warga go 0 -5.8 4",
     "fx kilat aku"
    ]
   },
   {
    "say": "Siapa di sana?",
-   "cam": "med hantu +cut",
+   "cam": "med warga +cut",
    "dur": 2.5,
    "do": [
-    "hantu go 0 -2.5 2.5",
+    "warga go 0 -2.5 2.5",
     "fx kejut"
    ]
   }

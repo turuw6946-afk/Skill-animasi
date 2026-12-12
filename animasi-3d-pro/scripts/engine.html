@@ -175,7 +175,6 @@ class Char{constructor(n,o){this.n=n;this.o=o;this.c=hex(o.c||'#ff7a59');this.hc
   const vyq=this.air?cl(this.vy*.035,-.2,.28):0;r=spr(this.q,this.qv,vyq+m.sq+Math.sin(T*2.3+this.seed)*.012,24,.28,dt);this.q=r[0];this.qv=r[1];
   r=spr(this.sw,this.swv,0,11,.22,dt);this.sw=r[0];this.swv=r[1];
   // air
-  if(!this.air&&this.hov!=null)this.y+=(this.hov-this.y)*Math.min(1,dt*4);
   if(this.air){this.vy-=24*dt;this.y+=this.vy*dt;if(this.y<=0){this.y=0;const imp=-this.vy;this.air=false;this.qv-=imp*.9;this.vy=0;if(imp>3.5){sfxAdd('land');puff(this.p[0],this.p[2],4)}}}
   this.lastDt=dt}
  get sway(){return 0}
@@ -269,7 +268,7 @@ class CharM extends Char{
  constructor(n,o){super(n,o);const f=o.outfit||{};this.mn=o.model;this.A=SPEC.models[this.mn];this.D=DOLLS[this.mn];this.fem=this.mn==='cewek';
   this.cl={skin:hex(f.skin||'#ffdaba'),hair:hex(f.hair||'#63421f'),shirt:hex(f.shirt||'#9e9e9e'),pants:hex(f.pants||'#444444'),shoes:hex(f.shoes||'#51341f'),trim:hex('#161616')};
   this.cl.pants_lower=f.shorts?this.cl.skin:this.cl.pants;this.cl.sleeve=f.short_sleeve?this.cl.skin:this.cl.shirt;
-  this.trk=(SPEC.faces||{})[n]||null;this.k={};this.vipGlass=f.glasses||null;this.vipWound=f.wound||0;this.vipNose=f.nose||null;this.vipEye=f.eye||null}
+  this.trk=(SPEC.faces||{})[n]||null;this.k={};this.vipGlass=f.glasses||null;this.vipWound=f.wound||0;this.vipNose=f.nose||null}
  // Smoothing: every angle goes through a critically damped spring so poses ease instead of snapping.
  sm(n,g,f,z,dt){const s=this.k[n]||(this.k[n]=[g,0]);this.k[n]=spr(s[0],s[1],g,f,z,dt);return this.k[n][0]}
  step(dt){super.step(dt);const m=this.m,lv=this.lookVec(),run=this.spd>2.8;
@@ -300,8 +299,6 @@ class CharM extends Char{
   for(const sd of[1,-1]){const pn=sd>0?'leg_l':'leg_r',P=D[pn].pivot,L=leg[sd];
    const Lg=mul(R,trs(P[0],P[1],P[2],-L.a,0,0,1,1,1));part(Lg,pn);
    if(D[pn+'_low']){const Q=D[pn+'_low'].pivot;part(mul(Lg,trs(Q[0]-P[0],Q[1]-P[1],Q[2]-P[2],L.kf,0,0,1,1,1)),pn+'_low')}}
-  if(this.vipEye){const gc=C.shirt||hex('#d9d9df'),sw=Math.sin(T*1.6+this.seed)*.03+Math.sin(ph)*.06*Math.min(w,1.2);   // gaun hantu: tiga lapis lonceng sampai ujung kaki, bergoyang
-   for(let i=0;i<8;i++){const f=1-i/8,r=.17+.19*Math.pow(i/7,1.4),yc=hipY*(.97-i*.125);push(M.cyl,mul(R,trs(sw*i*.2,yc,0,0,0,sw*.25*i/7,r,hipY*.07,r*.93)),sc3(gc,.9-i*.012),'soft')}}
   // ---- spine: lean forward from the hips, twist against the legs, breathe ----
   const am0=K('am'),swg=this.swg==null?0:Math.sin(Math.min(1,this.swg)*Math.PI),lean=K('lean')+cr*.32+(air?(asc?-.08:.1):0)+(run?.06:0)*w/1.7+.012*breath*idl-am0*.04-(this.rc||0)*.05+swg*.28,tw=Math.sin(ph)*(run?.12:.07)*Math.min(w,1.4)+stance*.03-am0*.2+K('ld')*.3+(this.swg==null?0:(this.swg<.32?-.5*this.swg/.32:-.5+1.1*Math.min(1,(this.swg-.32)/.3)))*.7;
   const U=mul(mul(R,trs(0,hipY,0,lean,tw,stance*-.02,1,1,1)),trs(0,-hipY+breath*.003,0,0,0,0,1,1,1));
@@ -343,8 +340,8 @@ class CharM extends Char{
   const open=Math.min(1-blink,m.eyeOpen,Math.min(1,es)),close=1-open,big=es>1?Math.sqrt(es):1;
   const lash=hex('#2a1a14'),brow=mix3(C.hair,[0,0,0],.4),pc=fx.love?hex('#ff4f9a'):hex(this.fem?'#3a2a22':'#1b1830');
   for(const sd of[1,-1]){const x=sd*ex;
-   const GE=this.vipEye;push(M.box,mul(Hm,trs(x,ey,pz+.002,0,0,0,ew*big,eh*big,.004)),GE?hex('#e9e4e4'):[1,1,1],'shiny');
-   push(S,mul(Hm,trs(x+lv[0]*ew*.35,ey+lv[1]*eh*.3,pz+.005,0,0,0,ew*(GE?.8:.52)*big,eh*(GE?.95:.7)*big,.004)),GE?hex(GE):pc,GE?'glow':'shiny');
+   push(M.box,mul(Hm,trs(x,ey,pz+.002,0,0,0,ew*big,eh*big,.004)),[1,1,1],'shiny');
+   push(S,mul(Hm,trs(x+lv[0]*ew*.35,ey+lv[1]*eh*.3,pz+.005,0,0,0,ew*.52*big,eh*.7*big,.004)),pc,'shiny');
    push(S,mul(Hm,trs(x+lv[0]*ew*.35-ew*.2,ey+eh*.25+lv[1]*eh*.3,pz+.0075,0,0,0,ew*.16,eh*.2,.002)),[1,1,1],'glow');
    if(close>.02){const cv=close*2*eh*big+.002;
     push(M.box,mul(Hm,trs(x,ey+eh*big-cv/2+.001,pz+.0085,0,0,0,ew*big*1.12,cv/2,.0035)),C.skin,'soft');
@@ -435,8 +432,6 @@ function walk(ch,x,z,dur,run){const p0=[...ch.p];const d=Math.hypot(x-p0[0],z-p0
   m.lean=-sp*(run?.045:.03);
   let a=Math.atan2(x-p0[0],z-p0[2]);if(d>.05){if(Math.abs(a)>2.6)a=Math.sign(a)*2.6;c.yg=a}}, end:c=>{c.spd=0;c.vel=[0,0];c.yg=0}})}
 const VERBS={
- melayang:(c,a)=>{c.hov=a[0]!==undefined?+a[0]:.35},
- turun:(c,a)=>{c.hov=0},
 
  go:(c,a)=>walk(c,+a[0],+a[1],a[2]?+a[2]:0,false),run:(c,a)=>walk(c,+a[0],+a[1],a[2]?+a[2]:0,true),
  jump:(c,a)=>{const h=a[0]?+a[0]:1.1;c.add({dur:.16,f:(u,e,m)=>{m.sq=-.3*ease(u)},end:c=>{c.air=true;c.vy=Math.sqrt(2*24*h);c.qv+=5;sfxAdd('jump');puff(c.p[0],c.p[2],3)}})},

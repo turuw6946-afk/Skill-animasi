@@ -244,7 +244,6 @@ Semua di bawah ini hanya untuk Animasi Rebox VIP (Free menolaknya dengan pesan j
 - `suasana`: alas suara tanpa nada `{"hujan":0-1,"angin":0-1,"jantung":0-1}`.
 - Properti desa: `gerbang_desa`, `rumah_tua`, `sumur`, `ayunan` (berayun sendiri), `pohon_mati`, `nisan`, `pagar_rusak`, `lampu_minyak`, `batu_besar`.
 - Kamera `pov <nama>`: sudut pandang orang pertama dari kepala karakter, ikut jalan (goyang kepala, miring), tubuh karakter disembunyikan. Pakai `+cut` saat berpindah kamera agar tidak meluncur menembus benda.
-- Karakter cewek/cowok `"hantu": true`: kulit pucat, gaun putih lusuh (cewek), rambut hitam, mata merah menyala. Aksi `melayang [tinggi]` dan `turun` (mengambang sambil `go`).
 - Efek tanpa target: `fx kejut` (zoom hentak, getar, pecah warna, kilatan terang, SFX) dan `fx kilat` (dua kilatan + guntur menyusul 0,35 s). SFX baru: `kejut`, `guntur`, `derit`.
 - `caption_style: "sinema"`: subtitle serif satu baris, tanpa sorotan kata, muncul dan hilang halus.
-- Batas jujur: engine tanpa alpha blending, jadi hujan berupa garis tegas dan tidak ada bayangan kabut volumetrik. Rambut hantu memakai model cewek apa adanya. Jalur Blender tidak mendukung boneka/properti ini.
+- Batas jujur: engine tanpa alpha blending, jadi hujan berupa garis tegas dan tidak ada bayangan kabut volumetrik. Jalur Blender tidak mendukung boneka/properti ini.

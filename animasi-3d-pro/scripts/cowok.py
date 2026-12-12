@@ -76,7 +76,7 @@ def resolve_color(value: Any, extra: dict[str, str] | None = None) -> str | None
     return COLORS.get(key)
 
 
-VIP_FIELDS = ("kacamata", "luka", "hidung", "hantu")
+VIP_FIELDS = ("kacamata", "luka", "hidung")
 NOSES = {"bulat": (1.0, 1.0, 1.0), "kecil": (.7, .75, .7), "mancung": (.85, 1.45, 2.0), "lebar": (1.6, 1.0, 1.1), "pesek": (1.25, .7, .6)}
 WOUNDS = {"": 0, "tidak": 0, "ringan": 1, "sedang": 2, "parah": 3}
 
@@ -119,11 +119,6 @@ def resolve_outfit(config: dict[str, Any]) -> dict[str, Any]:
         vip["wound"] = 3 if wound is True else WOUNDS.get(_key(wound) if isinstance(wound, str) else "", 0)
         nose = config.get("hidung", "bulat")
         vip["nose"] = list(NOSES.get(_key(nose) if isinstance(nose, str) else "", NOSES["bulat"]))
-        if config.get("hantu") is True:        # preset hantu: kulit pucat, pakaian putih lusuh, rambut hitam, mata merah menyala
-            vip["eye"] = "#ff2a1a"
-            vip["ghost"] = 1
-            ghost = {"shirt": "#c4c6d0", "pants": "#b8bac6", "shoes": "#a9abb8", "skin": "#bfc3d0", "hair": "#07070a"}
-            return {**vip, **ghost, "shorts": False, "short_sleeve": False}
     return {
         **vip,
         "shirt": pick("shirt", defaults["shirt"]),
@@ -156,8 +151,6 @@ def validate_cast_entry(name: str, config: dict[str, Any]) -> list[str]:
             errors.append(f"cast.{name}.kacamata harus true/false atau warna bingkai (mis. 'hitam', 'merah', '#RRGGBB').")
         if "luka" in config and not (isinstance(config["luka"], bool) or (isinstance(config["luka"], str) and _key(config["luka"]) in WOUNDS)):
             errors.append(f"cast.{name}.luka harus true/false atau 'ringan', 'sedang', 'parah'.")
-        if "hantu" in config and not isinstance(config["hantu"], bool):
-            errors.append(f"cast.{name}.hantu harus true atau false.")
         if "hidung" in config and (not isinstance(config["hidung"], str) or _key(config["hidung"]) not in NOSES):
             errors.append(f"cast.{name}.hidung harus salah satu: {', '.join(NOSES)}.")
     if "sleeves" in config and (not isinstance(config["sleeves"], str) or _key(config["sleeves"]) not in SLEEVE_STYLES):
