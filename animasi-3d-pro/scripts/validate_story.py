@@ -17,7 +17,11 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cowok  # noqa: E402
 
-ENVIRONMENTS = {"day", "sunset", "night", "candy", "snow", "gorebox", "gorebox_void", "gorebox_plains", "gorebox_desert", "gorebox_snow", "gorebox_dock", "gorebox_pillars"}
+ENVIRONMENTS = {"day", "sunset", "night", "candy", "snow", "gorebox", "gorebox_void", "gorebox_plains", "gorebox_desert", "gorebox_snow", "gorebox_dock", "gorebox_pillars", "malam_hujan", "malam_kabut"}
+VIP_ENVS = {"malam_hujan", "malam_kabut"}
+VIP_CAMERAS = {"pov"}
+VIP_FX = {"kejut", "kilat"}
+WEATHER = {"hujan", "salju", "kabut"}
 MOODS = {"fun", "calm", "epic", "spooky"}
 HATS = {"none", "cap", "crown", "tuft", "antenna", "bow", "party", "cat", "bunny"}
 HAIR_STYLES = {"swoop", "spiky", "side", "crop"}
@@ -32,10 +36,10 @@ CHAR_ACTIONS = {
     "point", "shock", "laugh", "sad", "bonk", "fall", "up", "dance", "look",
     "face", "hold", "drop", "pop", "hide", "show", "sparkle", "say", "idle",
 }
-VIP_ACTIONS = {"aim", "shoot", "swing"}
+VIP_ACTIONS = {"aim", "shoot", "swing", "melayang", "turun"}
 PROP_ACTIONS = {"to", "arc", "spin", "stop", "bob", "pop", "hide", "show", "shake", "grow"}
 FACES = {"neutral", "happy", "sad", "angry", "shock", "sleepy", "love", "smug", "evil"}
-SFX = {"jump", "land", "pop", "bonk", "whoosh", "shock", "ding", "confetti", "tembak"}
+SFX = {"jump", "land", "pop", "bonk", "whoosh", "shock", "ding", "confetti", "tembak", "kejut", "guntur", "derit"}
 FX = {"confetti", "sparkle", "puff"}
 ID_RE = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -59,7 +63,10 @@ def _camera(value: str, known: set[str], where: str, errors: list[str]) -> None:
         errors.append(f"{where}: kamera tidak boleh kosong.")
         return
     mode = parts[0]
-    if mode not in CAMERAS:
+    if mode in VIP_CAMERAS and cowok.edition() != "vip":
+        errors.append(f"{where}: kamera '{mode}' adalah fitur Animasi Rebox VIP.")
+        return
+    if mode not in CAMERAS and mode not in VIP_CAMERAS:
         errors.append(f"{where}: kamera '{mode}' tidak dikenal. Pilih: {', '.join(sorted(CAMERAS))}.")
         return
     args = [part for part in parts[1:] if not part.startswith("+")]
@@ -67,7 +74,7 @@ def _camera(value: str, known: set[str], where: str, errors: list[str]) -> None:
     for modifier in modifiers:
         if modifier not in CAMERA_MODIFIERS:
             errors.append(f"{where}: modifier kamera '+{modifier}' tidak dikenal.")
-    expected = {"wide": 0, "top": 0, "med": 1, "close": 1, "low": 1, "follow": 1, "two": 2, "over": 2}[mode]
+    expected = {"wide": 0, "top": 0, "med": 1, "close": 1, "low": 1, "follow": 1, "two": 2, "over": 2, "pov": 1}[mode]
     if len(args) != expected:
         errors.append(f"{where}: kamera '{mode}' memerlukan {expected} target; ditemukan {len(args)}.")
     for target in args:
@@ -88,6 +95,23 @@ def validate_story(data: Any) -> list[str]:
     env = data.get("env", "day")
     if not isinstance(env, str) or env not in ENVIRONMENTS:
         errors.append(f"'env' harus salah satu dari: {', '.join(sorted(ENVIRONMENTS))}.")
+    elif env in VIP_ENVS and cowok.edition() != "vip":
+        errors.append(f"env '{env}' adalah fitur Animasi Rebox VIP.")
+    for field in ("cuaca", "suasana", "bulan"):
+        if field in data and cowok.edition() != "vip":
+            errors.append(f"'{field}' adalah fitur Animasi Rebox VIP.")
+    cuaca = data.get("cuaca")
+    if cuaca is not None and cowok.edition() == "vip":
+        if not isinstance(cuaca, dict) or cuaca.get("jenis") not in WEATHER or not all(k in {"jenis", "kuat"} for k in cuaca) or ("kuat" in cuaca and not (_number(cuaca["kuat"]) and 0 <= cuaca["kuat"] <= 1)):
+            errors.append("'cuaca' harus {\"jenis\": \"hujan|salju|kabut\", \"kuat\": 0-1}.")
+    suasana = data.get("suasana")
+    if suasana is not None and cowok.edition() == "vip":
+        if not isinstance(suasana, dict) or not all(k in {"hujan", "angin", "jantung"} and _number(v) and 0 <= v <= 1 for k, v in suasana.items()):
+            errors.append("'suasana' harus objek dengan hujan/angin/jantung berisi angka 0 sampai 1.")
+    bulan = data.get("bulan")
+    if bulan is not None and cowok.edition() == "vip":
+        if not (isinstance(bulan, list) and len(bulan) == 3 and all(_number(v) for v in bulan)):
+            errors.append("'bulan' harus arah [x, y, z] berisi tiga angka.")
     if "music" in data and not isinstance(data["music"], bool):
         errors.append("'music' harus true atau false.")
     if "look" in data or "cahaya" in data:
@@ -100,8 +124,9 @@ def validate_story(data: Any) -> list[str]:
     if not isinstance(mood, str) or mood not in MOODS:
         errors.append(f"'mood' harus salah satu dari: {', '.join(sorted(MOODS))}.")
     caption_style = data.get("caption_style", "classic")
-    if not isinstance(caption_style, str) or caption_style not in {"classic", "mascot"}:
-        errors.append("'caption_style' harus 'classic' atau 'mascot'.")
+    allowed_caps = {"classic", "mascot"} | ({"sinema"} if cowok.edition() == "vip" else set())
+    if not isinstance(caption_style, str) or caption_style not in allowed_caps:
+        errors.append("'caption_style' harus 'classic' atau 'mascot'" + (" atau 'sinema'." if cowok.edition() == "vip" else "."))
     if "font" in data and (not isinstance(data["font"], str) or not data["font"].strip() or "," in data["font"]):
         errors.append("'font' harus nama font teks yang tidak kosong dan tanpa koma.")
 
@@ -149,10 +174,10 @@ def validate_story(data: Any) -> list[str]:
             errors.append(f"props.{name} harus berupa objek.")
             continue
         kind = prop.get("k", "ball")
-        if isinstance(kind, str) and kind in cowok.VIP_PROPS and cowok.edition() != "vip":
+        if isinstance(kind, str) and kind in cowok.VIP_ALL_PROPS and cowok.edition() != "vip":
             errors.append(f"props.{name}.k='{kind}' adalah fitur Animasi Rebox VIP (senjata dan robot).")
             continue
-        if not isinstance(kind, str) or (kind not in PROPS and not (cowok.edition() == "vip" and kind in cowok.VIP_PROPS)):
+        if not isinstance(kind, str) or (kind not in PROPS and not (cowok.edition() == "vip" and kind in cowok.VIP_ALL_PROPS)):
             errors.append(f"props.{name}.k='{kind}' tidak dikenal. Pilih: {', '.join(sorted(PROPS))}.")
         at = prop.get("at", [0, 0])
         if not isinstance(at, list) or len(at) not in (2, 3) or not all(_number(v) for v in at):
@@ -250,6 +275,10 @@ def validate_story(data: Any) -> list[str]:
                 if len(args) > 1 or (args and not _is_numeric_token(args[0])):
                     errors.append(f"{action_where}: volume SFX opsional harus satu angka.")
             elif subject == "fx":
+                if verb in VIP_FX:
+                    if cowok.edition() != "vip":
+                        errors.append(f"{action_where}: efek '{verb}' adalah fitur Animasi Rebox VIP.")
+                    continue
                 if verb not in FX:
                     errors.append(f"{action_where}: efek '{verb}' tidak dikenal.")
                 if not args:

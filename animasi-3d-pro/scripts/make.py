@@ -223,7 +223,7 @@ def blender_sfx(events: list[dict[str, Any]], duration: float) -> list[dict[str,
     cues: list[dict[str, Any]] = []
 
     def add(time: float, kind: str, volume: float = 1.0) -> None:
-        if kind in {"jump", "land", "pop", "bonk", "whoosh", "shock", "ding", "confetti", "tembak"} and 0 <= time < duration:
+        if kind in {"jump", "land", "pop", "bonk", "whoosh", "shock", "ding", "confetti", "tembak", "kejut", "guntur", "derit"} and 0 <= time < duration:
             cues.append({"t": round(time, 3), "k": kind, "v": max(0.0, min(2.0, volume))})
 
     for event in events:
@@ -238,6 +238,10 @@ def blender_sfx(events: list[dict[str, Any]], duration: float) -> list[dict[str,
                 add(time, "confetti", 0.9)
             elif args[0] == "sparkle":
                 add(time, "ding", 0.8)
+            elif args[0] == "kejut":
+                add(time, "kejut", 1.0)
+            elif args[0] == "kilat":
+                add(time + 0.35, "guntur", 0.9)
         elif who and verb == "jump":
             height = float(args[0]) if args else 1.1
             airtime = 2 * (2 * height / 24) ** 0.5
@@ -342,9 +346,10 @@ def write_captions(output_dir: Path, title: str, story: dict[str, Any], timeline
 
     caption_style = story.get("caption_style", "classic")
     mascot_style = caption_style == "mascot"
+    cine_style = caption_style == "sinema" and cowok.edition() == "vip"
     font_size = int(height * ((0.05 if mascot_style else 0.037) if height > width else (0.075 if mascot_style else 0.06)))
     margin_v = int(height * (0.27 if height > width else 0.1))
-    font_name = str(story.get("font", "Impact" if mascot_style else "Arial")).replace(",", "")
+    font_name = str(story.get("font", "Impact" if mascot_style else ("DejaVu Serif" if cine_style else "Arial"))).replace(",", "")
     outline = max(5, font_size // 7) if mascot_style else max(4, font_size // 11)
     shadow = max(3, font_size // 18) if mascot_style else max(2, font_size // 25)
     ass = (
@@ -357,6 +362,11 @@ def write_captions(output_dir: Path, title: str, story: dict[str, Any], timeline
         + "[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n"
     )
     for chunk in chunks:
+        if cine_style:      # gaya film: satu baris utuh, huruf biasa, tanpa sorotan kata, muncul/hilang halus
+            line = " ".join(escape_ass_text(item[2]) for item in chunk)
+            line = line[:1].upper() + line[1:]
+            ass += f"Dialogue: 0,{timestamp(chunk[0][0], '.')[:-1]},{timestamp(chunk[-1][1] + 0.3, '.')[:-1]},D,,0,0,0,,{{\\fad(150,250)}}{line}\n"
+            continue
         for index, word in enumerate(chunk):
             end = chunk[index + 1][0] if index + 1 < len(chunk) else word[1] + 0.25
             displayed = [escape_ass_text(item[2]).upper() for item in chunk]
@@ -630,6 +640,8 @@ def main() -> int:
             "h": height,
             "env": story.get("env", "day"),
             **({"light": rebox_look.light_spec(story.get("cahaya"))} if cowok.edition() == "vip" and rebox_look.light_spec(story.get("cahaya")) else {}),
+            **({"cuaca": ({"jenis": story["cuaca"]["jenis"], "kuat": story["cuaca"].get("kuat", .8)})} if cowok.edition() == "vip" and isinstance(story.get("cuaca"), dict) else {}),
+            **({"bulan": story["bulan"]} if cowok.edition() == "vip" and story.get("bulan") else {}),
             **({"handheld": float((story.get("look") or {}).get("handheld", 0))} if cowok.edition() == "vip" and (story.get("look") or {}).get("handheld") else {}),
             "cast": cast_spec,
             "models": models,
@@ -642,7 +654,8 @@ def main() -> int:
         }
         timeline_path.write_text(json.dumps(spec, ensure_ascii=False, allow_nan=False), encoding="utf-8")
         if cowok.edition() == "vip":
-            os.environ["REBOX_LOOK_VF"] = rebox_look.ffmpeg_filter(story.get("look"))
+            _vf = [x for x in (rebox_look.ffmpeg_filter(story.get("look")), rebox_look.event_filter(events)) if x]
+            os.environ["REBOX_LOOK_VF"] = ",".join(_vf)
         _, _, ass_path = write_captions(output_dir, title, story, timeline, width, height)
 
         if renderer == "webgl":
@@ -663,7 +676,7 @@ def main() -> int:
         tts.save_wav(output_dir / "voice.wav", voice[: int(total * audio.SR)])
         if cowok.edition() == "vip":      # SFX mulai 2 frame lebih awal dari visualnya: terasa sinkron (lebih lambat terasa rusak)
             sound_events = [{**ev, "t": max(0.0, round(float(ev["t"]) - 0.06, 3))} if isinstance(ev, dict) and "t" in ev else ev for ev in sound_events]
-        audio.mix(voice, sound_events, total, (story.get("mood", "fun") if story.get("music") is True else "none"), str(output_dir / "mix.wav"))
+        audio.mix(voice, sound_events, total, (story.get("mood", "fun") if story.get("music") is True else "none"), str(output_dir / "mix.wav"), amb=(story.get("suasana") if cowok.edition() == "vip" else None))
         if cowok.edition() == "vip":
             if audio.loudnorm_two_pass(str(output_dir / "mix.wav")):
                 os.environ["REBOX_AUDIO_DONE"] = "1"      # sudah dinormalisasi dua tahap; encoder tidak perlu loudnorm lagi

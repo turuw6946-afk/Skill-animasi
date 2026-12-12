@@ -234,3 +234,17 @@ Setiap `shoot` mengguncang kamera secara otomatis. Di edisi VIP semua SFX digese
 ### Pemeriksa video VIP
 
 `python3 scripts/verify_video.py hasil.mp4 --sheet lembar.png` memeriksa stream, layar hitam, gambar beku, kenyaringan, puncak sebenarnya, dan membuat lembar kontak. Panduan kerja ada di `references/vip/` (sinematografi dan cahaya, gerak dan timing, suara dan mixing, daftar periksa) dengan sumber di `references/vip/CREDITS.md`.
+
+### Kit Atmosfer VIP (horor, malam, cuaca, POV)
+
+Semua di bawah ini hanya untuk Animasi Rebox VIP (Free menolaknya dengan pesan jelas). Contoh lengkap: `examples/horor-demo.json`.
+
+- `env`: `malam_hujan` (biru gelap, bulan, pohon mati, tanpa bunga/awan) dan `malam_kabut`.
+- `cuaca`: `{"jenis": "hujan|salju|kabut", "kuat": 0-1}`. Hujan = garis hujan + cipratan di tanah, salju = butiran jatuh, kabut = memperpekat kabut. Env malam sudah punya cuaca bawaan. `bulan`: arah bulan `[x,y,z]` (bawaan `[-.35,.42,-.83]`, di depan kamera standar).
+- `suasana`: alas suara tanpa nada `{"hujan":0-1,"angin":0-1,"jantung":0-1}`.
+- Properti desa: `gerbang_desa`, `rumah_tua`, `sumur`, `ayunan` (berayun sendiri), `pohon_mati`, `nisan`, `pagar_rusak`, `lampu_minyak`, `batu_besar`.
+- Kamera `pov <nama>`: sudut pandang orang pertama dari kepala karakter, ikut jalan (goyang kepala, miring), tubuh karakter disembunyikan. Pakai `+cut` saat berpindah kamera agar tidak meluncur menembus benda.
+- Karakter cewek/cowok `"hantu": true`: kulit pucat, gaun putih lusuh (cewek), rambut hitam, mata merah menyala. Aksi `melayang [tinggi]` dan `turun` (mengambang sambil `go`).
+- Efek tanpa target: `fx kejut` (zoom hentak, getar, pecah warna, kilatan terang, SFX) dan `fx kilat` (dua kilatan + guntur menyusul 0,35 s). SFX baru: `kejut`, `guntur`, `derit`.
+- `caption_style: "sinema"`: subtitle serif satu baris, tanpa sorotan kata, muncul dan hilang halus.
+- Batas jujur: engine tanpa alpha blending, jadi hujan berupa garis tegas dan tidak ada bayangan kabut volumetrik. Rambut hantu memakai model cewek apa adanya. Jalur Blender tidak mendukung boneka/properti ini.

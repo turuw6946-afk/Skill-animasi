@@ -1,0 +1,161 @@
+{
+ "title": "Demo Desa Malam Hujan VIP",
+ "env": "malam_hujan",
+ "voice": "ardi",
+ "format": "vertical",
+ "cuaca": {
+  "jenis": "hujan",
+  "kuat": 0.9
+ },
+ "suasana": {
+  "hujan": 0.8,
+  "angin": 0.5,
+  "jantung": 0.3
+ },
+ "look": {
+  "grade": "dingin",
+  "grain": 0.5,
+  "vignette": 0.7,
+  "glow": 0.25,
+  "handheld": 0.2
+ },
+ "cast": {
+  "aku": {
+   "model": "cowok",
+   "shirt": "hitam",
+   "pants": "jeans",
+   "at": [
+    0,
+    8
+   ],
+   "yaw": 3.14
+  },
+  "hantu": {
+   "model": "cewek",
+   "hantu": true,
+   "at": [
+    0.3,
+    -9
+   ],
+   "hide": true
+  }
+ },
+ "props": {
+  "gerbang": {
+   "k": "gerbang_desa",
+   "at": [
+    0,
+    -2.5
+   ],
+   "s": 1.3
+  },
+  "rumah1": {
+   "k": "rumah_tua",
+   "at": [
+    -5.5,
+    -6
+   ],
+   "ry": 0.5,
+   "s": 1.5
+  },
+  "rumah2": {
+   "k": "rumah_tua",
+   "at": [
+    6,
+    -9
+   ],
+   "ry": -0.6,
+   "s": 1.7
+  },
+  "sumur": {
+   "k": "sumur",
+   "at": [
+    3.2,
+    -5.5
+   ]
+  },
+  "ayunan": {
+   "k": "ayunan",
+   "at": [
+    -3.2,
+    -4
+   ]
+  },
+  "mati1": {
+   "k": "pohon_mati",
+   "at": [
+    -2.2,
+    -7.5
+   ],
+   "s": 1.6
+  },
+  "mati2": {
+   "k": "pohon_mati",
+   "at": [
+    2.6,
+    1.5
+   ],
+   "s": 1.3
+  },
+  "mati3": {
+   "k": "pohon_mati",
+   "at": [
+    -4.2,
+    1
+   ],
+   "s": 1.5
+  },
+  "nisan": {
+   "k": "nisan",
+   "at": [
+    4.2,
+    -1.5
+   ]
+  },
+  "pagar": {
+   "k": "pagar_rusak",
+   "at": [
+    -3.6,
+    -1.2
+   ],
+   "ry": 0.2
+  }
+ },
+ "shots": [
+  {
+   "say": "Desa ini sudah lama ditinggalkan.",
+   "cam": "pov aku +cut",
+   "do": [
+    "aku go 0 -1.5 6",
+    "cam pov aku"
+   ]
+  },
+  {
+   "say": "Tidak ada yang berani lewat sini setelah malam.",
+   "cam": "pov aku",
+   "do": [
+    "aku go 0 -5 4"
+   ]
+  },
+  {
+   "say": "Tapi malam ini aku harus masuk.",
+   "cam": "pov aku",
+   "do": [
+    "hantu show",
+    "hantu melayang 0.25",
+    "hantu go 0 -5.8 4",
+    "fx kilat aku"
+   ]
+  },
+  {
+   "say": "Siapa di sana?",
+   "cam": "med hantu +cut",
+   "dur": 2.5,
+   "do": [
+    "hantu go 0 -2.5 2.5",
+    "fx kejut"
+   ]
+  }
+ ],
+ "caption_style": "sinema"
+}

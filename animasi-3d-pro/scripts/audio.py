@@ -56,7 +56,41 @@ def s_tembak(v=1):     # letusan: retakan derau + dentuman rendah + gema singkat
     boom = np.sin(2 * np.pi * np.cumsum(90 * np.exp(-t * 14) + 38) / SR) * np.exp(-t * 12) * 1.3
     tail = lp(n, 40) * np.exp(-t * 9) * .45
     return (crack + boom + tail) * .4 * v
-SFX = {'tembak': s_tembak, 'jump': s_boing, 'land': s_land, 'pop': s_pop, 'bonk': s_bonk, 'whoosh': s_whoosh, 'shock': s_shock, 'ding': s_ding, 'confetti': s_confetti}
+def s_kejut(v=1):      # sengatan jump-scare: ledakan derau + dentuman dalam + desis
+    t = tt(1.1); n = rng.standard_normal(len(t))
+    hit = (lp(n, 3) * np.exp(-t * 14) * 2.4 + (n - lp(n, 6)) * np.exp(-t * 9) * 1.0)
+    boom = np.sin(2 * np.pi * np.cumsum(70 * np.exp(-t * 6) + 30) / SR) * np.exp(-t * 4.5) * 1.6
+    return (hit + boom) * .5 * v
+def s_guntur(v=1):     # gemuruh jauh: derau rendah yang naik lalu meluruh
+    t = tt(3.2); n = rng.standard_normal(len(t)); a = lp(n, 90)
+    sw = np.minimum(t / .25, 1) * np.exp(-t / 1.1) * (.6 + .4 * np.abs(np.sin(t * 5.3)))
+    return a * sw * 9 * v * .5
+def s_derit(v=1):      # kayu berderit: derau disaring sempit yang digeser pelan
+    t = tt(.9); n = rng.standard_normal(len(t)); k = (24 + 10 * np.sin(t * 6)).astype(int)
+    out = np.zeros(len(t))
+    for kk in (14, 22, 33):
+        out += (lp(n, kk) - lp(n, kk * 3)) * .9
+    return out * np.sin(np.pi * t / .9) ** 1.5 * 5 * v * .35
+def ambience(dur, cfg):
+    """Alas suara latar tanpa nada: hujan (derau tinggi), angin (derau rendah yang berayun), detak jantung (dua dentuman)."""
+    n = int(dur * SR); out = np.zeros(n); g = np.random.default_rng(11); t = np.arange(n) / SR
+    k = float(cfg.get('hujan', 0) or 0)
+    if k > 0:
+        x = g.standard_normal(n); band = lp(x, 3) - lp(x, 60)
+        out += band * (.55 + .12 * np.sin(t * .31)) * k * 1.1
+    k = float(cfg.get('angin', 0) or 0)
+    if k > 0:
+        x = lp(g.standard_normal(n), 400); x = x / (np.max(np.abs(x)) or 1)
+        out += x * (.35 + .65 * np.abs(np.sin(t * .23 + 1))) * k * 1.4
+    k = float(cfg.get('jantung', 0) or 0)
+    if k > 0:
+        step = .8; i = 0
+        while i * step < dur:
+            add(out, _thump(70, .22, 1.0, .1, 80), i * step, .9 * k)
+            add(out, _thump(60, .2, .8, .1, 80), i * step + .24, .7 * k)
+            i += 1
+    return out
+SFX = {'kejut': s_kejut, 'guntur': s_guntur, 'derit': s_derit, 'tembak': s_tembak, 'jump': s_boing, 'land': s_land, 'pop': s_pop, 'bonk': s_bonk, 'whoosh': s_whoosh, 'shock': s_shock, 'ding': s_ding, 'confetti': s_confetti}
 
 # ---------- Musik ----------
 MOODS = {  # bpm, akor (akar Hz, mayor?), skala semiton arpeggio
@@ -101,7 +135,7 @@ def music(dur, mood='fun'):
     buf[:int(dur * SR)] *= np.minimum(np.arange(int(dur * SR)) / SR / .4, 1)  # fade-in
     return buf[:int(dur * SR)]
 
-def mix(voice, sfx, dur, mood, out, music_db=-17, sfx_db=-8):
+def mix(voice, sfx, dur, mood, out, music_db=-17, sfx_db=-8, amb=None):
     # mood 'none'/'off' (bawaan baru) = tanpa musik latar; musik hanya bila story meminta mood fun/calm/epic/spooky.
     """Render a repeatable mono mix; reject invalid durations before allocating buffers."""
     if not np.isfinite(dur) or dur <= 0:
@@ -123,7 +157,8 @@ def mix(voice, sfx, dur, mood, out, music_db=-17, sfx_db=-8):
         if f: add(s, f(1), ev['t'], ev.get('v', 1))
     s = s[:n] * 10 ** (sfx_db / 20) * 1.2
     vv = v / (np.max(np.abs(v)) or 1) * .8 if np.any(v) else v
-    y = vv + m + s; y = np.tanh(y * 1.1) / np.tanh(1.1)
+    a = ambience(dur, amb) * .18 if amb else 0
+    y = vv + m + s + a; y = np.tanh(y * 1.1) / np.tanh(1.1)
     with wave.open(os.fspath(out), 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(y, -1, 1) * 32767).astype(np.int16).tobytes())
 

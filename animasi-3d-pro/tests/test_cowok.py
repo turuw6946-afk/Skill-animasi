@@ -177,3 +177,33 @@ class LookTests(unittest.TestCase):
             self.assertTrue(any("VIP" in e for e in validate_story(story)))
         with mock.patch.object(cowok, "edition", return_value="vip"):
             self.assertFalse(any("look" in e for e in validate_story(story)))
+
+
+class AtmosphereTests(unittest.TestCase):
+    def _story(self):
+        return json.loads((Path(__file__).resolve().parents[1] / "examples" / "horor-demo.json").read_text(encoding="utf-8"))
+
+    def test_vip_accepts_and_free_rejects(self):
+        from unittest import mock
+        with mock.patch.object(cowok, "edition", return_value="vip"):
+            self.assertEqual(validate_story(self._story()), [])
+        with mock.patch.object(cowok, "edition", return_value="free"):
+            errors = " ".join(validate_story(self._story()))
+        for word in ("malam_hujan", "cuaca", "suasana", "pov", "kejut", "hantu"):
+            self.assertIn(word, errors)
+
+    def test_ghost_outfit_and_event_filter(self):
+        from unittest import mock
+        import look
+        with mock.patch.object(cowok, "edition", return_value="vip"):
+            out = cowok.resolve_outfit({"model": "cewek", "hantu": True})
+        self.assertEqual(out["eye"], "#ff2a1a")
+        f = look.event_filter([{"who": "fx", "a": ["kejut"], "t": 5}, {"who": "fx", "a": ["kilat"], "t": 2}])
+        self.assertIn("rgbashift", f)
+        self.assertIn("between(t,5.000,5.500)", f)
+
+    def test_audio_atmosphere(self):
+        import audio
+        self.assertEqual(len(audio.SFX["kejut"](1)) > 1000, True)
+        a = audio.ambience(2, {"hujan": 1, "angin": 1, "jantung": 1})
+        self.assertGreater(abs(a).max(), 0.05)

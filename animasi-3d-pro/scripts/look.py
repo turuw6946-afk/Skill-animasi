@@ -75,3 +75,18 @@ def light_spec(name: str | None) -> dict[str, Any] | None:
     if not name or name == "siang":
         return None
     return dict(LIGHTS[name])
+
+
+def event_filter(events: list[dict[str, Any]] | None) -> str:
+    """Efek singkat berbasis waktu dari 'fx kejut' dan 'fx kilat': pecah warna + kilatan terang (kejut), kilatan ganda (kilat)."""
+    chain: list[str] = []
+    for event in events or []:
+        if event.get("who") != "fx" or not event.get("a"):
+            continue
+        kind, t = event["a"][0], float(event.get("t", 0))
+        if kind == "kejut":
+            chain.append(f"rgbashift=rh=-14:bh=14:gv=4:bv=-4:enable='between(t,{t:.3f},{t + .5:.3f})'")
+            chain.append(f"eq=brightness=.28:contrast=1.25:enable='between(t,{t:.3f},{t + .07:.3f})'")
+        elif kind == "kilat":
+            chain.append(f"eq=brightness=.38:contrast=1.1:enable='between(t,{t:.3f},{t + .06:.3f})+between(t,{t + .14:.3f},{t + .2:.3f})'")
+    return ",".join(chain)
