@@ -216,6 +216,7 @@ class CharM extends Char{
   this.trk=(SPEC.faces||{})[n]||null;this.k={};this.vipGlass=f.glasses||null;this.vipWound=f.wound||0;this.vipNose=f.nose||null}
  // Smoothing: every angle goes through a critically damped spring so poses ease instead of snapping.
  sm(n,g,f,z,dt){const s=this.k[n]||(this.k[n]=[g,0]);this.k[n]=spr(s[0],s[1],g,f,z,dt);return this.k[n][0]}
+ natLook(v){if(!SPEC.natural)return v;const tt=T*1.9+this.seed,k=Math.floor(tt),fr=tt-k,b=Math.min(1,fr/.06),e=b*b*(3-2*b),g=(i,a)=>hh(i*1.0+this.seed*3.1,a)-.5;const sp=this.mouth>.05?.55:1;return[v[0]+(g(k-1,1)*(1-e)+g(k,1)*e)*.5*sp,v[1]+(g(k-1,2)*(1-e)+g(k,2)*e)*.3*sp,v[2]]}
  step(dt){super.step(dt);const m=this.m,lv=this.lookVec(),run=this.spd>2.8;
   this.sm('ga',cl(this.spd/2.1,0,1.7),8,1,dt);
   this.sm('ar',m.arm,10,.85,dt);this.sm('al',m.arml,10,.85,dt);this.sm('sr',-m.arms,9,.8,dt);this.sm('sl',-m.armls,9,.8,dt);
@@ -274,15 +275,15 @@ class CharM extends Char{
    else if(r)this.hand=vtx(Ar,J.hand_reach*.72,0,0)}
   if((this.fl||0)>0&&hp0()){const q=props[this.hold],len=(WL.get(q.k)||.5)*.6,yw=this.yaw,fx=this.hand[0]+Math.sin(yw)*len,fz=this.hand[2]+Math.cos(yw)*len;push(M.sph,trs(fx,this.hand[1]+.03,fz,0,0,0,.16*this.fl,.16*this.fl,.16*this.fl),hex('#ffd45a'),'glow');push(M.sph,trs(fx,this.hand[1]+.03,fz,0,0,0,.28*this.fl,.28*this.fl,.28*this.fl),hex('#ff7a1a'),'glow')}
   // ---- head: follows the look target; keeps level while the body leans/twists ----
-  const lv=this.lookVec(),P=D.head.pivot,tr=this.trk;
+  const NAT=SPEC.natural?1:0,lv=this.natLook(this.lookVec()),P=D.head.pivot,tr=this.trk;
   const fi=tr?Math.min(tr.blink.length-1,Math.max(0,Math.round(T*FPS))):0;
   const blink=tr?tr.blink[fi]:0,topen=tr?tr.open[fi]:0,twide=tr?tr.wide[fi]:1;
-  const Hm=mul(U,trs(P[0],P[1]+breath*.002,P[2],K('hp')-lean*.7+topen*.025+Math.sin(T*.8+this.seed)*.01,K('hy')+K('ld')*.8-tw*.9+Math.sin(ph)*(run?.1:.06)*Math.min(w,1.4)*.8+Math.sin(T*.9+this.seed)*.02,Math.sin(T*.6+this.seed)*.01-stance*.015,1,1,1));
+  const Hm=mul(U,trs(P[0],P[1]+breath*.002,P[2],K('hp')-lean*.7+topen*.025+NAT*(Math.sin(T*3.1+this.seed)*topen*.035+Math.sin(T*.5+this.seed)*.012)+Math.sin(T*.8+this.seed)*.01,K('hy')+K('ld')*.8-tw*.9+Math.sin(ph)*(run?.1:.06)*Math.min(w,1.4)*.8+Math.sin(T*.9+this.seed)*.02,Math.sin(T*.6+this.seed)*.01-stance*.015,1,1,1));
   part(Hm,'head');
   // Face on the flat front of the head.
   const W=F.width,H=F.skin_top-F.skin_bottom,pz=F.plane_z;
   const ey=F.skin_bottom+H*.60,ex=W*.235,ew=W*.11,eh=W*.095,es=m.eye*fx.es;
-  const open=Math.min(1-blink,m.eyeOpen,Math.min(1,es)),close=1-open,big=es>1?Math.sqrt(es):1;
+  const open=Math.min(1-blink,m.eyeOpen,Math.min(1,es))*(1-NAT*Math.max(0,-lv[1])*.35),close=1-open,big=es>1?Math.sqrt(es):1;
   const lash=hex('#2a1a14'),brow=mix3(C.hair,[0,0,0],.4),pc=fx.love?hex('#ff4f9a'):hex(this.fem?'#3a2a22':'#1b1830');
   for(const sd of[1,-1]){const x=sd*ex;
    push(M.box,mul(Hm,trs(x,ey,pz+.002,0,0,0,ew*big,eh*big,.004)),[1,1,1],'shiny');
@@ -294,7 +295,7 @@ class CharM extends Char{
    // Female: a lash line along the top of the eye and a flick at the outer corner.
    if(this.fem){push(M.box,mul(Hm,trs(x,ey+eh*big+.002,pz+.0095,0,0,0,ew*big*1.2,.0034,.002)),lash,'matte');
     push(M.box,mul(Hm,trs(x+sd*ew*big*1.1,ey+eh*big+.005,pz+.0095,0,0,sd*.5,ew*.4,.0028,.002)),lash,'matte')}
-   push(S,mul(Hm,trs(x,ey+eh*1.9+(fx.b+m.bY)*.012,pz+.003,0,0,-sd*(fx.t+m.bT)*.5,ew*1.25,this.fem?.0034:.0042,.004)),brow,'matte')}
+   push(S,mul(Hm,trs(x,ey+eh*1.9+(fx.b+m.bY+NAT*(topen*1.4+Math.max(0,lv[1])*.5))*.012,pz+.003,0,0,-sd*(fx.t+m.bT)*.5,ew*1.25,this.fem?.0034:.0042,.004)),brow,'matte')}
   const NS=this.vipNose||[1,1,1],my0=F.skin_bottom+H*.17;
   push(M.box,mul(Hm,trs(0,ey-H*.12,pz+.008+(NS[2]-1)*.006,0,0,0,W*.05*NS[0],H*.07*NS[1],.008*NS[2])),sc3(C.skin,.86),'soft');
   // VIP: glasses from the model, wounds / blood
@@ -537,14 +538,15 @@ function buildSandbox(){
  for(const x of[-15,15]){Cy(x,0,-16,.12,3.2,'#555b61','matte');B(x,6.3,-16,.5,.12,.35,'#f3f3d0','glow')}
 }
 // ---------- sim ----------
-function sim(f){T=f/FPS;
+function sim(f,hook,nb){T=f/FPS;
  while(evI<evs.length&&evs[evI].t<=T+1e-6){const ev=evs[evI++];if(ev.cam){cam.shot={cam:ev.cam,t:ev.t,len:ev.len,cut:ev.cut,did:0};}else doEv(ev)}
  // Conversation: listeners look at whoever is speaking; the speaker looks at the nearest listener.
  for(const c of Object.values(chars))c.focus=null;
  {let spk=null;for(const sp of sim.speech)if(T>=sp.t&&T<sp.t+sp.n/FPS&&sp.who&&chars[sp.who])spk=sp.who;
   if(spk){const S=chars[spk];let best=null,bd=1e9;for(const[n,c]of Object.entries(chars)){if(c===S||c.vis<.5)continue;c.focus=spk;const d=Math.hypot(c.p[0]-S.p[0],c.p[2]-S.p[2]);if(d<bd){bd=d;best=n}}S.focus=best}}
- const dt=1/FPS/2;
- for(let s=0;s<2;s++){for(const c of Object.values(chars))c.step(dt);for(const p of Object.values(props))p.step(dt);stepParts(dt);updCam(dt)}
+ const SB=SPEC.sub||2,dt=1/FPS/SB,sp0=hook?Math.max(1,Math.floor(SB/nb)):0;
+ for(let s=0;s<SB;s++){if(hook)T=f/FPS-(SB-1-s)*dt;for(const c of Object.values(chars))c.step(dt);for(const p of Object.values(props))p.step(dt);stepParts(dt);updCam(dt);if(hook&&(SB-1-s)%sp0===0&&(SB-1-s)/sp0<nb)hook()}
+ T=f/FPS;
  // Idle characters gently step apart instead of standing inside each other.
  {const L=Object.values(chars).filter(c=>c.vis>.5&&!c.tasks.length&&!c.air);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],dx=b.p[0]-a.p[0],dz=b.p[2]-a.p[2],d=Math.hypot(dx,dz),min=.85;if(d<min){const k=(min-d)*.06/Math.max(d,.05);a.p[0]-=dx*k;a.p[2]-=dz*k;b.p[0]+=dx*k;b.p[2]+=dz*k}}}
  // speech -> mouth
@@ -594,5 +596,6 @@ function render(){
  for(const it of items)dr(it.mesh,it.M,it.col,it.mat,0);
  if(CW&&CW.jenis!=='kabut')drawWeather(dr,CW,cp)}
 window.boot=s=>{setup(s);return true};window.simFrame=f=>{sim(f)};window.renderFrame=()=>{render();return 1};window.getSfx=()=>sfx;
+window.simBlur=(f,n)=>{if(!window._ac){const a=document.createElement('canvas');a.width=cv.width;a.height=cv.height;window._ac=a;window._ax=a.getContext('2d')}const ax=window._ax;let k=0;sim(f,()=>{render();ax.globalAlpha=1/(k+1);ax.drawImage(cv,0,0);k++},n);return window._ac.toDataURL('image/jpeg',.97).split(',')[1]};
 window.png=(q)=>cv.toDataURL(q?'image/jpeg':'image/png',q||undefined).split(',')[1];
 </script>

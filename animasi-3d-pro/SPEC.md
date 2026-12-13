@@ -235,6 +235,12 @@ Setiap `shoot` mengguncang kamera secara otomatis. Di edisi VIP semua SFX digese
 
 `python3 scripts/verify_video.py hasil.mp4 --sheet lembar.png` memeriksa stream, layar hitam, gambar beku, kenyaringan, puncak sebenarnya, dan membuat lembar kontak. Panduan kerja ada di `references/vip/` (sinematografi dan cahaya, gerak dan timing, suara dan mixing, daftar periksa) dengan sumber di `references/vip/CREDITS.md`.
 
+### Gerak halus 30 fps VIP
+
+- VIP selalu 30 fps, termasuk `--draft` (Free tetap 24 fps untuk draf). Simulasi gerak dihitung 6 langkah per frame (Free: 2), jadi pegas badan, kepala, lengan, dan kamera lebih mulus.
+- `blur`: jumlah sampel motion blur per frame, 1 sampai 4, atau `false`. Bawaan 2 untuk render final dan 1 untuk `--draft`. Sampel lebih banyak = gerak lebih lembut tetapi render lebih lama (kira-kira sebanyak sampel kali lipat).
+- Wajah alami (otomatis): mata bergerak kecil (sakade) dan lebih tenang saat bicara, kelopak turun sedikit saat melirik ke bawah, alis naik mengikuti tekanan suara, kepala mengangguk halus saat bicara.
+
 ### Kit Atmosfer VIP (horor, malam, cuaca, POV)
 
 Semua di bawah ini hanya untuk Animasi Rebox VIP (Free menolaknya dengan pesan jelas). Contoh lengkap: `examples/horor-demo.json`.

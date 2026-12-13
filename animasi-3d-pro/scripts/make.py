@@ -326,7 +326,7 @@ def main() -> int:
         return 2
 
     width, height = (1920, 1080) if args.landscape else (1080, 1920)
-    fps = 24 if args.draft else int(story.get("fps", 30))
+    fps = 24 if (args.draft and cowok.edition() != "vip") else int(story.get("fps", 30))   # VIP: selalu 30 fps, draf pun
     if args.draft:
         width //= 2
         height //= 2
@@ -526,6 +526,7 @@ def main() -> int:
             "h": height,
             "env": story.get("env", "day"),
             **({"light": rebox_look.light_spec(story.get("cahaya"))} if cowok.edition() == "vip" and rebox_look.light_spec(story.get("cahaya")) else {}),
+            **({"sub": 6, "natural": 1, "blur": 1 if story.get("blur") is False else int(story.get("blur", 1 if args.draft else 2))} if cowok.edition() == "vip" else {}),
             **({"cuaca": ({"jenis": story["cuaca"]["jenis"], "kuat": story["cuaca"].get("kuat", .8)})} if cowok.edition() == "vip" and isinstance(story.get("cuaca"), dict) else {}),
             **({"bulan": story["bulan"]} if cowok.edition() == "vip" and story.get("bulan") else {}),
             **({"handheld": float((story.get("look") or {}).get("handheld", 0))} if cowok.edition() == "vip" and (story.get("look") or {}).get("handheld") else {}),

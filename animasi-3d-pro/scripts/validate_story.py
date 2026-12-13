@@ -100,6 +100,12 @@ def validate_story(data: Any) -> list[str]:
     for field in ("cuaca", "suasana", "bulan"):
         if field in data and cowok.edition() != "vip":
             errors.append(f"'{field}' adalah fitur Animasi Rebox VIP.")
+    if "blur" in data:
+        blur = data["blur"]
+        if cowok.edition() != "vip":
+            errors.append("'blur' adalah fitur Animasi Rebox VIP.")
+        elif blur is not False and not (isinstance(blur, int) and not isinstance(blur, bool) and 1 <= blur <= 4):
+            errors.append("'blur' harus false atau bilangan bulat 1 sampai 4 (jumlah sampel gerak halus).")
     cuaca = data.get("cuaca")
     if cuaca is not None and cowok.edition() == "vip":
         if not isinstance(cuaca, dict) or cuaca.get("jenis") not in WEATHER or not all(k in {"jenis", "kuat"} for k in cuaca) or ("kuat" in cuaca and not (_number(cuaca["kuat"]) and 0 <= cuaca["kuat"] <= 1)):

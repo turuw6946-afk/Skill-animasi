@@ -48,3 +48,4 @@ Senjata dan robot (VIP): `props.k` = `revolver`, `shotgun`, `senapan_1..5`, `sni
 Aksi VIP: `aim`, `shoot [n] [jeda]`, `swing` (lihat SPEC.md, contoh `examples/tembak-demo.json`).
 Paket VIP juga punya `look`/`cahaya`, `scripts/verify_video.py`, dan panduan di `references/vip/`. Alur wajib: baca `references/vip/daftar-periksa-dan-anti-slop.md`, render draf, jalankan `verify_video.py`, LIHAT lembar kontaknya, baru render final.
 Kit Atmosfer VIP: `env` `malam_hujan`/`malam_kabut`, `cuaca`, `suasana`, properti desa horor, kamera `pov nama`, `fx kejut`/`fx kilat`, `caption_style: "sinema"`. Lihat SPEC.md bagian Kit Atmosfer VIP dan `examples/horor-demo.json`.
+Gerak halus VIP: selalu 30 fps (juga draf), langkah simulasi 6 per frame, `blur` 1-4 (motion blur), dan wajah alami (mata sakade, alis mengikuti suara, kepala mengangguk saat bicara). Lihat SPEC.md bagian Gerak halus 30 fps VIP.

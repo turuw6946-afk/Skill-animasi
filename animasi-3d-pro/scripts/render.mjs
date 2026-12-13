@@ -215,11 +215,14 @@ async function render(specPath) {
     const framesStartedAt = Date.now();
     for (let frame = 0; frame < frameCount; frame++) {
       if (pageErrors.length) throw new Error(`Engine JavaScript gagal: ${pageErrors.join('; ')}`);
-      const base64 = await page.evaluate((index) => {
-        simFrame(index);
-        renderFrame();
-        return png(0.97);
-      }, frame);
+      const blur = Number.isInteger(spec.blur) && spec.blur > 1 ? spec.blur : 0;
+      const base64 = blur
+        ? await page.evaluate(([index, samples]) => simBlur(index, samples), [frame, blur])
+        : await page.evaluate((index) => {
+          simFrame(index);
+          renderFrame();
+          return png(0.97);
+        }, frame);
       const buffer = Buffer.from(base64, 'base64');
       if (!ffmpeg.stdin.write(buffer)) {
         await new Promise((resolve, reject) => {

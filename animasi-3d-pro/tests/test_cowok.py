@@ -205,3 +205,16 @@ class AtmosphereTests(unittest.TestCase):
         self.assertEqual(len(audio.SFX["kejut"](1)) > 1000, True)
         a = audio.ambience(2, {"hujan": 1, "angin": 1, "jantung": 1})
         self.assertGreater(abs(a).max(), 0.05)
+
+
+class SmoothMotionTests(unittest.TestCase):
+    def test_blur_is_vip_only_and_ranged(self):
+        from unittest import mock
+        story = json.loads((Path(__file__).resolve().parents[1] / "examples" / "bobi-kue.json").read_text(encoding="utf-8"))
+        story["blur"] = 3
+        with mock.patch.object(cowok, "edition", return_value="free"):
+            self.assertTrue(any("blur" in e for e in validate_story(dict(story))))
+        with mock.patch.object(cowok, "edition", return_value="vip"):
+            self.assertEqual(validate_story(dict(story)), [])
+            story["blur"] = 9
+            self.assertTrue(any("blur" in e for e in validate_story(dict(story))))
