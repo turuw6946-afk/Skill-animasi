@@ -63,10 +63,10 @@ Nama karakter/properti adalah ID huruf kecil yang diawali huruf dan hanya memaka
 Karakter:
 
 ```json
-"bobi": {"c":"#ff7a59", "hat":"cap", "hc":"#ffd54a", "at":[-1, 0.5], "s":1, "hide":true, "face":"happy"}
+"bobi": {"model":"cowok", "shirt":"jingga", "pants":"jeans", "hat":"cap", "hc":"#ffd54a", "at":[-1, 0.5], "s":1, "hide":true, "face":"happy"}
 ```
 
-- `c`: warna karakter; `hc`: warna aksesori; `hair`: `swoop`, `spiky`, `side`, atau `crop`; `hair_c`: warna rambut `#RRGGBB`. Bentuk kepala, badan, lengan, dan kaki memakai siluet kotak voxel dengan tepi membulat, wajah/mata diperbarui, dan rambut bisa diatur berbeda dari topi.
+- `model`: `cowok` (bawaan bila dikosongkan) atau `cewek`. Keduanya boneka manusia 3D gaya Gorebox; karakter kartun lama (`chibi`) sudah dihapus dan ditolak validator. `hc`: warna aksesori topi; `hair_c`: warna rambut `#RRGGBB`. Pakaian dan kulit diatur lewat `shirt`, `pants`, `shoes`, `skin` (lihat bagian boneka di bawah).
 - `hat`: `none`, `cap`, `crown`, `tuft`, `antenna`, `bow`, `party`, `cat`, `bunny`.
 - `at`: posisi awal `[x,z]`. `x` positif ke kanan frame, `z` mendekat ke kamera.
 - `s`: skala positif; `hide:true` menyembunyikan karakter sampai aksi `show` atau `pop`.
@@ -172,9 +172,9 @@ python3 scripts/validate_story.py story.json
 python3 scripts/make.py story.json [--draft] [--landscape] [--provider auto|edge|eleven|espeak|silent]
 ```
 
-Default menghasilkan vertikal 1080×1920 @30 fps, H.264/AAC, subtitle tertanam, dan MP4 tanpa teks. `--renderer auto` memakai Blender HD jika Blender Desktop terpasang; jika tidak, memakai WebGL. `--renderer blender` memaksa Blender dan `--renderer webgl` memaksa fallback. Blender memakai Eevee Next/Eevee bila tersedia (64 sampel final, 20 draf), atau Cycles dengan denoising (48 final, 16 draf), dengan material dan pencahayaan 3D serta AgX. `--draft` memakai 540×960 @24 fps dan sampel draf. `--landscape` menghasilkan 1920×1080. `--crf 18` adalah kualitas bawaan; angka lebih kecil memberi kualitas lebih tinggi dan file lebih besar.
+Default menghasilkan vertikal 1080×1920 @30 fps, H.264/AAC, subtitle tertanam, dan MP4 tanpa teks. Renderer satu-satunya adalah WebGL (`--renderer webgl`, juga default). `--draft` memakai 540×960 @24 fps dan sampel draf. `--landscape` menghasilkan 1920×1080. `--crf 18` adalah kualitas bawaan; angka lebih kecil memberi kualitas lebih tinggi dan file lebih besar.
 
-Blender tidak berjalan di aplikasi Claude Android. Gunakan Android untuk membuat `story.json`, lalu render di komputer yang memasang Blender, Python, dan FFmpeg. `INSTALL_WEBGL=0 bash setup.sh` memasang dependensi Blender path tanpa Node/Playwright.
+Render tidak berjalan di aplikasi Claude Android. Gunakan Android untuk membuat `story.json`, lalu render di komputer yang memasang Python, Node, Chromium, dan FFmpeg (`bash setup.sh`).
 
 Berkas berada di `out/<slug-judul>/`: MP4, versi tanpa teks, `captions.srt`, `naskah.txt`, `voice.wav`, `mix.wav`, `timeline.json`, `kontak.jpg`, dan cache TTS. Jangan memasukkan hasil render/cache ke paket skill atau Git kecuali diminta.
 
@@ -182,7 +182,7 @@ Berkas berada di `out/<slug-judul>/`: MP4, versi tanpa teks, `captions.srt`, `na
 
 - **Lompat:** menekuk lutut dan mengayun lengan ke belakang sebelum lepas landas, lengan terlempar ke atas dan kaki ditekuk saat naik, kaki dijulurkan turun saat turun, lalu lutut menekuk meredam saat mendarat dan pulih pelan.
 - **Berbalik:** kepala mendahului badan saat berputar ke arah baru, dada menyusul sedikit kemudian.
-- **Skala "squash":** pada model cowok/cewek hanya 22% dari model chibi, supaya badan tidak terlihat seperti karet.
+- **Skala "squash":** pada model cowok/cewek dibuat kecil (22%) supaya badan tidak terlihat seperti karet.
 - **Penghalusan langkah:** tinggi badan mengikuti kaki terendah dengan penyaring (tidak ada patahan saat dua kaki bersilang), pinggul berputar berlawanan dengan dada, kepala menahan putaran itu supaya pandangan tetap stabil, dan lengan menyusul kaki sedikit terlambat (follow-through). Pegas kepala dan lengan dibuat sedikit lebih hidup (redaman 0,72–0,85) sehingga berhenti dengan melambung kecil, bukan mati mendadak.
 
 ## Fitur VIP (hanya paket Animasi Rebox VIP)
@@ -224,7 +224,7 @@ Hanya edisi VIP; di Free ditolak. Contoh: `examples/tembak-demo.json`. Aksi ini 
 
 | Field story | Nilai | Efek |
 |---|---|---|
-| `look.grade` | `netral`, `hangat`, `dingin`, `sinema`, `gelap`, `pudar` | Grade warna (ffmpeg) di jalur WebGL dan Blender |
+| `look.grade` | `netral`, `hangat`, `dingin`, `sinema`, `gelap`, `pudar` | Grade warna (ffmpeg) di jalur WebGL |
 | `look.grain`, `look.vignette`, `look.glow` | 0 sampai 1 | Butiran film, gelap tepi, kilau lembut area terang |
 | `look.handheld` | 0 sampai 1 | Getar kamera halus sepanjang video (0,2–0,4 disarankan) |
 | `cahaya` | `siang`, `hangat`, `senja`, `dingin`, `horor`, `studio` | Mengubah matahari, langit, dan kabut env yang dipilih |
@@ -246,4 +246,4 @@ Semua di bawah ini hanya untuk Animasi Rebox VIP (Free menolaknya dengan pesan j
 - Kamera `pov <nama>`: sudut pandang orang pertama dari kepala karakter, ikut jalan (goyang kepala, miring), tubuh karakter disembunyikan. Pakai `+cut` saat berpindah kamera agar tidak meluncur menembus benda.
 - Efek tanpa target: `fx kejut` (zoom hentak, getar, pecah warna, kilatan terang, SFX) dan `fx kilat` (dua kilatan + guntur menyusul 0,35 s). SFX baru: `kejut`, `guntur`, `derit`.
 - `caption_style: "sinema"`: subtitle serif satu baris, tanpa sorotan kata, muncul dan hilang halus.
-- Batas jujur: engine tanpa alpha blending, jadi hujan berupa garis tegas dan tidak ada bayangan kabut volumetrik. Jalur Blender tidak mendukung boneka/properti ini.
+- Batas jujur: engine tanpa alpha blending, jadi hujan berupa garis tegas dan tidak ada bayangan kabut volumetrik.

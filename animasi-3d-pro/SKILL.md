@@ -1,6 +1,6 @@
 ---
 name: animasi-3d-pro
-description: Membuat video cerita animasi 3D kartun orisinal berbahasa Indonesia, dari ide menjadi story.json lalu MP4 HD (Blender atau WebGL) dengan suara, musik, dan subtitle. Gunakan saat pengguna meminta animasi atau video cerita 3D, short kartun, atau story.json untuk animasi.
+description: Membuat video cerita animasi 3D kartun orisinal berbahasa Indonesia, dari ide menjadi story.json lalu MP4 HD (WebGL) dengan suara, musik, dan subtitle. Gunakan saat pengguna meminta animasi atau video cerita 3D, short kartun, atau story.json untuk animasi.
 ---
 
 # Animasi 3D Pro
@@ -24,15 +24,15 @@ Tujuan: dari permintaan pengguna menjadi MP4 kartun 3D HD. Pakai engine dan cont
    python3 scripts/validate_story.py story.json
    .venv/bin/python scripts/make.py story.json --renderer auto
    ```
-   `auto` memakai Blender HD jika terpasang; jika tidak, memakai engine WebGL. Untuk memaksa Blender gunakan `--renderer blender`. Resolusi final 1080×1920 @30 fps; `--draft` hanya untuk cek cepat.
+   Renderer satu-satunya adalah WebGL (Chromium + FFmpeg). Resolusi final 1080×1920 @30 fps; `--draft` hanya untuk cek cepat.
    Jika `.venv` belum ada (misalnya di sandbox), jalankan `python3 -m pip install -r requirements.txt` lalu pakai `python3` sebagai ganti `.venv/bin/python`. Di Windows jalur interpreter adalah `.venv\Scripts\python.exe`.
 4. Pastikan MP4 benar-benar ada sebelum menyebutnya selesai. Periksa `out/<slug>/kontak.jpg`, durasi, audio, subtitle, dan laporkan provider suara. Jangan mengklaim sudah merender jika perintah gagal.
 
-Blender memakai karakter/objek 3D prosedural, material, pencahayaan softbox, bayangan, kamera dengan depth-of-field selektif, Eevee (atau Cycles dengan denoising sebagai fallback), dan color management AgX. Karakter berbentuk voxel kotak membulat dengan wajah, rambut, dan topi yang bisa diatur; gerak berangkat dan berhenti dibuat halus. Untuk gaya video mascot vertikal, gunakan `env: "sunset"`, `caption_style: "mascot"`, dan `font: "Impact"`: cahaya hangat keemasan, caption putih kapital dengan outline hitam tebal, serta badge nama pembicara di atas caption dialog. Pastikan font Impact tersedia; jika tidak, pilih font tebal/condensed yang terpasang. Durasi akhir dibatasi 120 detik. File final H.264/AAC dimux dengan FFmpeg. Lihat README untuk instalasi Blender dan dependensi.
+Karakter selalu boneka manusia 3D gaya Gorebox (`cowok` atau `cewek`; tanpa `model` otomatis `cowok`): pose dihitung dari anatomi, wajah berkedip dan mulut bicara, pakaian dan rambut bisa diatur. Gerak berangkat dan berhenti dibuat halus. Untuk gaya video mascot vertikal, gunakan `env: "sunset"`, `caption_style: "mascot"`, dan `font: "Impact"`: cahaya hangat keemasan, caption putih kapital dengan outline hitam tebal, serta badge nama pembicara di atas caption dialog. Pastikan font Impact tersedia; jika tidak, pilih font tebal/condensed yang terpasang. Durasi akhir dibatasi 120 detik. File final H.264/AAC dimux dengan FFmpeg. Lihat README untuk instalasi dependensi.
 
 ## Claude Free di Android
 
-Aplikasi Claude di Android tidak menjalankan Blender/FFmpeg/TTS lokal. Jika sesi tidak menyediakan tool shell/render, jangan berpura-pura membuat suara atau MP4: keluarkan **hanya** satu blok JSON bernama `story.json` (sebagai file bila tersedia, atau teks yang bisa disalin), lalu beri satu kalimat bahwa audio dan render MP4 HD perlu komputer. Pengguna dapat menyalin `PROMPT-ANDROID.md` bila Skills tidak tersedia pada akun/perangkatnya.
+Aplikasi Claude di Android tidak menjalankan Chromium/FFmpeg/TTS lokal. Jika sesi tidak menyediakan tool shell/render, jangan berpura-pura membuat suara atau MP4: keluarkan **hanya** satu blok JSON bernama `story.json` (sebagai file bila tersedia, atau teks yang bisa disalin), lalu beri satu kalimat bahwa audio dan render MP4 HD perlu komputer. Pengguna dapat menyalin `PROMPT-ANDROID.md` bila Skills tidak tersedia pada akun/perangkatnya.
 
 ## Default aman
 

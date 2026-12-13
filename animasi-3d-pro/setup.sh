@@ -11,7 +11,7 @@ need_cmd() {
 need_cmd python3
 need_cmd ffmpeg
 need_cmd ffprobe
-if [[ "$INSTALL_WEBGL" != "0" ]]; then
+if true; then
   need_cmd node
   need_cmd npm
 fi
@@ -38,8 +38,7 @@ fi
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install -r requirements.txt
 
-BLENDER="${BLENDER_PATH:-$(command -v blender || true)}"
-if [[ "$INSTALL_WEBGL" != "0" ]]; then
+if true; then
   npm install --no-audit --no-fund
   if [[ -z "${CHROME_PATH:-}" ]]; then
     for browser in chromium chromium-browser google-chrome google-chrome-stable chrome; do
@@ -54,21 +53,12 @@ if [[ "$INSTALL_WEBGL" != "0" ]]; then
   fi
 fi
 
-if [[ -n "$BLENDER" ]]; then
-  "$BLENDER" --background --factory-startup --python scripts/blender_render.py -- --doctor
-elif [[ "$INSTALL_WEBGL" != "0" ]]; then
-  node scripts/render.mjs --doctor
-else
-  echo "Blender tidak ditemukan. Set BLENDER_PATH atau instal Blender Desktop." >&2
-  exit 1
-fi
+node scripts/render.mjs --doctor
 .venv/bin/python scripts/validate_story.py examples/bobi-kue.json
 cat <<'EOF'
 
 Setup selesai.
-Render MP4 (Blender otomatis dipilih jika tersedia):
+Render MP4:
   .venv/bin/python scripts/make.py examples/bobi-kue.json
 
-Blender saja, tanpa pemasangan Node/Playwright:
-  INSTALL_WEBGL=0 bash setup.sh
 EOF

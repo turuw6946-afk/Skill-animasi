@@ -13,7 +13,7 @@ import zlib
 from pathlib import Path
 from typing import Any
 
-MODELS = {"chibi", "cowok", "cewek"}
+MODELS = {"cowok", "cewek"}
 DOLL_MODELS = ("cowok", "cewek")
 PANTS_STYLES = {"panjang": False, "long": False, "pendek": True, "short": True, "shorts": True}
 
@@ -89,6 +89,15 @@ ATMOS_PROPS = ("gerbang_desa", "rumah_tua", "sumur", "ayunan", "pohon_mati", "ni
 VIP_ALL_PROPS = VIP_PROPS + ATMOS_PROPS
 
 
+def normalize_cast(data: Any) -> None:
+    """Karakter tanpa "model" otomatis memakai boneka manusia 'cowok' (satu-satunya gaya karakter selain 'cewek')."""
+    cast = data.get("cast") if isinstance(data, dict) else None
+    if isinstance(cast, dict):
+        for config in cast.values():
+            if isinstance(config, dict) and "model" not in config:
+                config["model"] = "cowok"
+
+
 def edition() -> str:
     """'vip' or 'free' from edition.json at the skill root (anything unreadable counts as free)."""
     try:
@@ -134,14 +143,12 @@ def resolve_outfit(config: dict[str, Any]) -> dict[str, Any]:
 def validate_cast_entry(name: str, config: dict[str, Any]) -> list[str]:
     """Errors for the male-model fields of one cast entry; [] when fine."""
     errors: list[str] = []
-    model = config.get("model", "chibi")
+    model = config.get("model", "cowok")
+    if model == "chibi":
+        errors.append(f"cast.{name}.model 'chibi' (karakter kartun lama) sudah dihapus. Pakai 'cowok' atau 'cewek'.")
+        return errors
     if not isinstance(model, str) or model not in MODELS:
         errors.append(f"cast.{name}.model tidak dikenal. Pilih: {', '.join(sorted(MODELS))}.")
-        return errors
-    if model not in DOLL_MODELS:
-        for field in ("shirt", "pants", "pants_style", "shoes", "skin", "sleeves"):
-            if field in config:
-                errors.append(f"cast.{name}.{field} hanya berlaku untuk \"model\": \"cowok\" atau \"cewek\".")
         return errors
     for field in VIP_FIELDS:
         if field in config and edition() != "vip":

@@ -36,7 +36,7 @@ def parser_for_cli() -> argparse.ArgumentParser:
     parser.add_argument("--landscape", action="store_true", help="render 1920x1080 alih-alih vertikal")
     parser.add_argument("--out", default="out", help="folder keluaran (default: out)")
     parser.add_argument("--no-clean", action="store_true", help="lewati MP4 alternatif tanpa subtitle")
-    parser.add_argument("--renderer", choices=("auto", "blender", "webgl"), default="auto", help="auto: Blender HD jika terpasang, selain itu WebGL")
+    parser.add_argument("--renderer", choices=("auto", "webgl"), default="auto", help="satu-satunya renderer adalah WebGL (Chromium + FFmpeg)")
     parser.add_argument(
         "--provider",
         choices=("auto", "edge", "eleven", "espeak", "silent"),
@@ -48,7 +48,7 @@ def parser_for_cli() -> argparse.ArgumentParser:
     parser.add_argument("--max", dest="maximum", type=float, default=120, help="batas atas durasi untuk peringatan (detik); hard limit tetap 120")
     parser.add_argument("--strict-duration", action="store_true", help="hentikan render jika durasi di luar --min/--max")
     parser.add_argument("--force-tts", action="store_true", help="buat ulang semua suara dan abaikan cache TTS")
-    parser.add_argument("--skip-doctor", action="store_true", help="lewati pemeriksaan awal Blender atau WebGL")
+    parser.add_argument("--skip-doctor", action="store_true", help="lewati pemeriksaan awal WebGL")
     return parser
 
 
@@ -198,107 +198,6 @@ def filter_path(value: str | Path) -> str:
     return "'" + result + "'"
 
 
-def blender_binary() -> str | None:
-    configured = os.environ.get("BLENDER_PATH")
-    if configured and Path(configured).is_file():
-        return configured
-    return shutil.which("blender")
-
-
-def run_blender(command: list[str]) -> None:
-    try:
-        result = subprocess.run(command, text=True, capture_output=True)
-    except FileNotFoundError as exc:
-        raise RuntimeError("Blender tidak ditemukan. Pasang Blender Desktop atau set BLENDER_PATH.") from exc
-    if result.returncode:
-        log = (result.stdout + "\n" + result.stderr).strip().splitlines()
-        details = "\n".join(log[-24:])
-        raise RuntimeError(f"Blender gagal (kode {result.returncode}). Log terakhir:\n{details}")
-    # Blender emits one status line per frame; keep it out of the chat context.
-    print("Blender merender frame HD (log rinci disembunyikan agar hemat keluaran).")
-
-
-def blender_sfx(events: list[dict[str, Any]], duration: float) -> list[dict[str, Any]]:
-    """Create light, deterministic SFX cues without launching a second renderer."""
-    cues: list[dict[str, Any]] = []
-
-    def add(time: float, kind: str, volume: float = 1.0) -> None:
-        if kind in {"jump", "land", "pop", "bonk", "whoosh", "shock", "ding", "confetti", "tembak", "kejut", "guntur", "derit"} and 0 <= time < duration:
-            cues.append({"t": round(time, 3), "k": kind, "v": max(0.0, min(2.0, volume))})
-
-    for event in events:
-        time = float(event.get("t", 0))
-        who = event.get("who")
-        verb = event.get("v")
-        args = event.get("a", [])
-        if who == "sfx" and args:
-            add(time, str(args[0]), float(args[1]) if len(args) > 1 else 1.0)
-        elif who == "fx" and args:
-            if args[0] == "confetti":
-                add(time, "confetti", 0.9)
-            elif args[0] == "sparkle":
-                add(time, "ding", 0.8)
-            elif args[0] == "kejut":
-                add(time, "kejut", 1.0)
-            elif args[0] == "kilat":
-                add(time + 0.35, "guntur", 0.9)
-        elif who and verb == "jump":
-            height = float(args[0]) if args else 1.1
-            airtime = 2 * (2 * height / 24) ** 0.5
-            add(time + 0.14, "jump", 0.9)
-            add(time + 0.14 + airtime, "land", 0.8)
-        elif who and verb == "hop":
-            count = max(1, int(float(args[0])) if args else 3)
-            for index in range(count):
-                add(time + index * 0.5 + 0.06, "jump", 0.65)
-                add(time + index * 0.5 + 0.46, "land", 0.55)
-        elif who and verb in {"spin", "flip"}:
-            add(time, "whoosh", 0.75)
-        elif who and verb in {"bonk", "fall"}:
-            add(time, "bonk", 0.8)
-        elif who and verb == "shock":
-            add(time, "shock", 0.8)
-        elif who and verb == "pop":
-            add(time, "pop", 0.75)
-        elif who and verb == "sparkle":
-            add(time, "ding", 0.8)
-        elif who and verb == "arc":
-            add(time, "whoosh", 0.65)
-            arc_duration = float(args[3]) if len(args) > 3 else 1.0
-            add(time + arc_duration, "land", 0.65)
-    return sorted(cues, key=lambda cue: cue["t"])
-
-
-def mux_blender_frames(frames_dir: Path, audio_path: Path, ass_path: Path, output: Path, clean: Path | None, fps: int, crf: int) -> None:
-    sequence = frames_dir / "frame_%04d.jpg"
-    args = [
-        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-        "-framerate", str(fps), "-start_number", "1", "-i", str(sequence),
-        "-i", str(audio_path),
-    ]
-    video = ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", str(fps), "-movflags", "+faststart"]
-    sound = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-af", "alimiter=limit=0.84:level=disabled" if os.environ.get("REBOX_AUDIO_DONE") else "loudnorm=I=-14:TP=-1.5:LRA=9"]
-    if clean:
-        font_dir = Path(os.environ.get("FONTS_DIR", "/usr/share/fonts"))
-        if os.name == "nt":
-            font_dir = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
-        elif sys.platform == "darwin":
-            font_dir = Path("/System/Library/Fonts")
-        ass_filter = f"ass=filename={filter_path(ass_path)}"
-        if font_dir.exists():
-            ass_filter += f":fontsdir={filter_path(font_dir)}"
-        look_vf = os.environ.get("REBOX_LOOK_VF", "")
-        pre = f"{look_vf}," if look_vf else ""
-        args.extend(["-filter_complex", f"[0:v]{pre}split=2[captioned_in][plain];[captioned_in]{ass_filter}[captioned]"])
-        for video_map, destination in (("[captioned]", output), ("[plain]", clean)):
-            args.extend(["-map", video_map, "-map", "1:a:0", *video, *sound, "-shortest", str(destination)])
-    else:
-        ass_filter = f"ass=filename={filter_path(ass_path)}"
-        look_vf = os.environ.get("REBOX_LOOK_VF", "")
-        args.extend(["-vf", f"{look_vf},{ass_filter}" if look_vf else ass_filter, "-map", "0:v:0", "-map", "1:a:0", *video, *sound, "-shortest", str(output)])
-    run_checked(args)
-
-
 def write_captions(output_dir: Path, title: str, story: dict[str, Any], timeline: list[dict[str, Any]], width: int, height: int) -> tuple[Path, Path, Path]:
     words: list[tuple[float, float, str, int]] = []
     for shot in timeline:
@@ -436,34 +335,21 @@ def main() -> int:
     output_dir = Path(args.out).expanduser().resolve() / slug
     output_dir.mkdir(parents=True, exist_ok=True)
     render_script = HERE / "render.mjs"
-    blender_script = HERE / "blender_render.py"
     timeline_path = output_dir / "timeline.json"
     sfx_path = output_dir / "sfx.json"
-    blender_path = blender_binary()
-    has_cowok = cowok.uses_cowok(story["cast"])
-    # Model cowok (wajah berkedip + mulut bicara) hanya ada di renderer WebGL.
-    renderer = args.renderer if args.renderer != "auto" else ("blender" if blender_path and not has_cowok else "webgl")
-    if has_cowok and renderer == "blender":
-        print("GAGAL: model cowok belum didukung renderer Blender. Pakai --renderer webgl (default untuk cerita cowok).", file=sys.stderr)
-        return 2
+    renderer = "webgl"
     print(f"== {title} | {width}x{height} @{fps} fps | renderer: {renderer}")
 
     try:
-        required = ["ffmpeg", "ffprobe"] + (["node"] if renderer == "webgl" else [])
-        require_commands(required)
-        if renderer == "blender" and not blender_path:
-            raise RuntimeError("Blender tidak ditemukan. Pasang Blender atau set BLENDER_PATH, atau gunakan --renderer webgl.")
+        require_commands(["ffmpeg", "ffprobe", "node"])
         check_ffmpeg_features()
         import numpy as np  # noqa: F401
         import audio
         import tts
 
         if not args.skip_doctor:
-            if renderer == "blender":
-                run_blender([blender_path, "--background", "--factory-startup", "--python", str(blender_script), "--", "--doctor"])
-            else:
-                print("Memeriksa Chromium/WebGL...")
-                run_checked(["node", str(render_script), "--doctor"])
+            print("Memeriksa Chromium/WebGL...")
+            run_checked(["node", str(render_script), "--doctor"])
 
         default_voice = story.get("voice", "ardi")
         voice_map = {"_": default_voice, **story.get("voices", {})}
@@ -658,12 +544,8 @@ def main() -> int:
             os.environ["REBOX_LOOK_VF"] = ",".join(_vf)
         _, _, ass_path = write_captions(output_dir, title, story, timeline, width, height)
 
-        if renderer == "webgl":
-            run_checked(["node", str(render_script), str(timeline_path), "--events", str(sfx_path)])
-            sound_events = json.loads(sfx_path.read_text(encoding="utf-8"))
-        else:
-            sound_events = blender_sfx(events, total)
-            sfx_path.write_text(json.dumps(sound_events, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+        run_checked(["node", str(render_script), str(timeline_path), "--events", str(sfx_path)])
+        sound_events = json.loads(sfx_path.read_text(encoding="utf-8"))
         voice = np.zeros(int(total * audio.SR) + audio.SR, dtype=np.float32)
         for line in timeline:
             result = line["tts"]
@@ -683,35 +565,17 @@ def main() -> int:
 
         main_video = output_dir / f"{slug}.mp4"
         clean_video = output_dir / f"{slug}_tanpa_teks.mp4"
-        if renderer == "webgl":
-            command = [
-                "node", str(render_script), str(timeline_path),
-                "--audio", str(output_dir / "mix.wav"),
-                "--out", str(main_video), "--ass", str(ass_path),
-                "--crf", str(args.crf),
-            ]
-            if not args.no_clean:
-                command.extend(["--clean", str(clean_video)])
-            if args.draft:
-                command.extend(["--preset", "ultrafast"])
-            run_checked(command)
-        else:
-            with tempfile.TemporaryDirectory(prefix="blender-frames-", dir=str(output_dir)) as frame_path:
-                frames_dir = Path(frame_path)
-                frame_count = max(1, int(round(total * fps)))
-                blender_command = [
-                    blender_path, "--background", "--factory-startup", "--threads", str(max(1, min(16, os.cpu_count() or 4))),
-                    "--python", str(blender_script), "--", str(timeline_path), str(frames_dir),
-                ]
-                run_blender(blender_command)
-                first_frame = frames_dir / "frame_0001.jpg"
-                last_frame = frames_dir / f"frame_{frame_count:04d}.jpg"
-                if not first_frame.exists() or not last_frame.exists():
-                    raise RuntimeError("Blender tidak menghasilkan urutan frame lengkap. Periksa log Blender/ruang disk.")
-                mux_blender_frames(
-                    frames_dir, output_dir / "mix.wav", ass_path, main_video,
-                    None if args.no_clean else clean_video, fps, args.crf,
-                )
+        command = [
+            "node", str(render_script), str(timeline_path),
+            "--audio", str(output_dir / "mix.wav"),
+            "--out", str(main_video), "--ass", str(ass_path),
+            "--crf", str(args.crf),
+        ]
+        if not args.no_clean:
+            command.extend(["--clean", str(clean_video)])
+        if args.draft:
+            command.extend(["--preset", "ultrafast"])
+        run_checked(command)
 
         report = probe_video(main_video, width, height)
         duration = float(report.get("format", {}).get("duration", total))

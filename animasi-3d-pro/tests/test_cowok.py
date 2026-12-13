@@ -21,7 +21,8 @@ class OutfitTests(unittest.TestCase):
         self.assertEqual(cowok.validate_cast_entry("a", {"model": "cowok", "shirt": "biru", "pants_style": "pendek"}), [])
         self.assertTrue(cowok.validate_cast_entry("a", {"model": "cowok", "shirt": "warnaaneh"}))
         self.assertTrue(cowok.validate_cast_entry("a", {"model": "cowok", "pants_style": "tiga"}))
-        self.assertTrue(cowok.validate_cast_entry("a", {"shirt": "biru"}))
+        self.assertEqual(cowok.validate_cast_entry("a", {"shirt": "biru"}), [])        # tanpa model = cowok
+        self.assertTrue(cowok.validate_cast_entry("a", {"model": "chibi"}))      # karakter kartun lama dihapus
         self.assertTrue(cowok.validate_cast_entry("a", {"model": "robot"}))
 
 

@@ -31,10 +31,10 @@ class ValidateStoryTests(unittest.TestCase):
 
     def test_bad_color_and_prop_type_are_reported(self):
         story = copy.deepcopy(self.example)
-        story["cast"]["bobi"]["c"] = "orange"
+        story["cast"]["bobi"]["hc"] = "orange"
         story["props"]["kue"]["k"] = ["cake"]
         errors = validate_story(story)
-        self.assertTrue(any("cast.bobi.c harus warna hex" in error for error in errors))
+        self.assertTrue(any("cast.bobi.hc harus warna hex" in error for error in errors))
         self.assertTrue(any("props.kue.k=" in error for error in errors))
 
     def test_malformed_types_return_errors_instead_of_crashing(self):
@@ -52,11 +52,11 @@ class ValidateStoryTests(unittest.TestCase):
         errors = validate_story(story)
         self.assertTrue(any("go memerlukan x z" in error for error in errors))
 
-    def test_voxel_hair_styles_are_validated(self):
+    def test_old_chibi_model_is_rejected(self):
         story = copy.deepcopy(self.example)
-        story["cast"]["bobi"]["hair"] = "unknown-cut"
+        story["cast"]["bobi"]["model"] = "chibi"
         errors = validate_story(story)
-        self.assertTrue(any("cast.bobi.hair tidak dikenal" in error for error in errors))
+        self.assertTrue(any("chibi" in error for error in errors))
 
     def test_estimated_duration_cannot_exceed_two_minutes(self):
         story = copy.deepcopy(self.example)

@@ -1,6 +1,6 @@
 # Animasi 3D Pro — Claude Skill
 
-Paket Claude untuk membuat cerita animasi 3D orisinal dan merender MP4 HD dengan Blender. Folder sumber, renderer Blender/WebGL, contoh, validator, dan setup ada di `animasi-3d-pro/`.
+Paket Claude untuk membuat cerita animasi 3D orisinal dan merender MP4 HD dengan karakter manusia 3D gaya Gorebox. Folder sumber, renderer WebGL, contoh, validator, dan setup ada di `animasi-3d-pro/`.
 
 ## Unduh
 
@@ -10,7 +10,7 @@ Paket Claude untuk membuat cerita animasi 3D orisinal dan merender MP4 HD dengan
 
 ## Catatan Android Free
 
-Claude Free di Android tidak bisa menjalankan Blender, FFmpeg, atau TTS di ponsel. Gunakan Claude untuk membuat satu `story.json` yang hemat token, lalu pindahkan ZIP dan JSON ke komputer untuk render MP4 dengan suara. Baca `animasi-3d-pro/README.md` untuk setup. Jika Claude Code atau sesi lain punya akses shell pada komputer, skill dapat menjalankan render langsung di sana.
+Claude Free di Android tidak bisa menjalankan Chromium, FFmpeg, atau TTS di ponsel. Gunakan Claude untuk membuat satu `story.json` yang hemat token, lalu pindahkan ZIP dan JSON ke komputer untuk render MP4 dengan suara. Baca `animasi-3d-pro/README.md` untuk setup. Jika Claude Code atau sesi lain punya akses shell pada komputer, skill dapat menjalankan render langsung di sana.
 
 ## Bangun ulang ZIP
 
@@ -21,4 +21,4 @@ python3 build_skill.py --check  # periksa apakah arsip masih sesuai dengan sumbe
 
 Setiap mengubah isi `animasi-3d-pro/`, bangun ulang arsip sebelum commit. GitHub Actions (`.github/workflows/tests.yml`) menjalankan tes dan gagal bila arsip usang.
 
-Paket tidak memuat Blender, FFmpeg, file MP4 hasil render, atau cache; perangkat render dipasang terpisah.
+Paket tidak memuat FFmpeg, file MP4 hasil render, atau cache; perangkat render dipasang terpisah.

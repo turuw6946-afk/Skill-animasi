@@ -4,7 +4,7 @@ Field story (hanya edisi VIP):
   "look":   {"grade": "netral|hangat|dingin|sinema|gelap|pudar", "grain": 0-1, "vignette": 0-1, "glow": 0-1, "handheld": 0-1}
   "cahaya": "siang|hangat|senja|dingin|horor|studio"     (mengubah matahari/langit/kabut env yang dipilih)
 
-`ffmpeg_filter(look)` -> rangkaian filter ffmpeg yang dipasang sebelum subtitle (dipakai jalur WebGL dan Blender).
+`ffmpeg_filter(look)` -> rangkaian filter ffmpeg yang dipasang sebelum subtitle.
 `light_spec(name)` -> kamus yang dibaca engine.html (spec.light).
 Urutan tumpukan mengikuti panduan: grade -> glow -> vignette -> grain paling atas (grain/vignette selalu terakhir).
 """

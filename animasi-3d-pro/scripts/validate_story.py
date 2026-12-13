@@ -24,7 +24,6 @@ VIP_FX = {"kejut", "kilat"}
 WEATHER = {"hujan", "salju", "kabut"}
 MOODS = {"fun", "calm", "epic", "spooky"}
 HATS = {"none", "cap", "crown", "tuft", "antenna", "bow", "party", "cat", "bunny"}
-HAIR_STYLES = {"swoop", "spiky", "side", "crop"}
 PROPS = {
     "ball", "crate", "barrel", "tree", "rock", "house", "cake", "balloon", "star",
     "coin", "flower", "mushroom", "gift", "heart", "sign", "cloud",
@@ -87,6 +86,7 @@ def validate_story(data: Any) -> list[str]:
     errors: list[str] = []
     if not isinstance(data, dict):
         return ["Akar story harus berupa objek JSON."]
+    cowok.normalize_cast(data)
 
     title = data.get("title")
     if not isinstance(title, str) or not title.strip():
@@ -144,8 +144,6 @@ def validate_story(data: Any) -> list[str]:
         if not isinstance(character, dict):
             errors.append(f"cast.{name} harus berupa objek.")
             continue
-        if "c" in character and not _color(character["c"]):
-            errors.append(f"cast.{name}.c harus warna hex seperti '#ff7a59'.")
         if "hc" in character and not _color(character["hc"]):
             errors.append(f"cast.{name}.hc harus warna hex seperti '#ffd54a'.")
         if "hat" in character and (not isinstance(character["hat"], str) or character["hat"] not in HATS):
@@ -153,10 +151,6 @@ def validate_story(data: Any) -> list[str]:
         if "face" in character and (not isinstance(character["face"], str) or character["face"] not in FACES):
             errors.append(f"cast.{name}.face tidak dikenal. Pilih: {', '.join(sorted(FACES))}.")
         errors.extend(cowok.validate_cast_entry(name, character))
-        if character.get("model") not in cowok.DOLL_MODELS and "hair" in character and (not isinstance(character["hair"], str) or character["hair"] not in HAIR_STYLES):
-            errors.append(f"cast.{name}.hair tidak dikenal. Pilih: {', '.join(sorted(HAIR_STYLES))}.")
-        if character.get("model") not in cowok.DOLL_MODELS and "hair_c" in character and not _color(character["hair_c"]):
-            errors.append(f"cast.{name}.hair_c harus warna hex seperti '#38231c'.")
         at = character.get("at", [0, 0])
         if not isinstance(at, list) or len(at) != 2 or not all(_number(v) for v in at):
             errors.append(f"cast.{name}.at harus [x, z] berisi dua angka.")

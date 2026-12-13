@@ -7,11 +7,10 @@
  "voice": "ardi",
  "cast": {
   "bobi": {
-   "c": "#ff7a59",
-   "hat": "none",
-   "hair": "swoop",
+   "model": "cowok",
+   "shirt": "jingga",
+   "pants": "jeans",
    "hair_c": "#38231c",
-   "hc": "#ffd54a",
    "at": [
     -1.9,
     0.8
@@ -19,11 +18,12 @@
    "hide": true
   },
   "mimi": {
-   "c": "#59b8ff",
+   "model": "cewek",
+   "shirt": "biru",
+   "pants": "putih",
    "hat": "bow",
-   "hair": "side",
-   "hair_c": "#4a2b24",
    "hc": "#ff7fb0",
+   "hair_c": "#4a2b24",
    "at": [
     1.8,
     0
