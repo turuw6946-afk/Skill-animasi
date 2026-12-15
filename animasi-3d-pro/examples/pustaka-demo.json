@@ -1,0 +1,19 @@
+{
+ "title": "Demo Pustaka VIP",
+ "env": "day",
+ "voice": "ardi",
+ "cast": {
+  "budi": {"model": "cowok", "shirt": "biru", "pants": "jeans", "at": [-1.0, 0], "hide": true},
+  "sari": {"model": "cewek", "shirt": "merah", "pants": "jeans", "at": [1.2, 0.2], "hide": true}
+ },
+ "props": {
+  "sofa1": {"k": "sofa", "at": [0, -1.2], "s": 1},
+  "lampu": {"k": "lampu_berdiri", "at": [-2.2, -1.2]},
+  "api": {"k": "api_unggun", "at": [3.2, 0.5]}
+ },
+ "shots": [
+  {"say": "Selamat datang, silakan duduk di sofa.", "cam": "wide", "do": ["budi show", "sari show", "budi hormat_dalam"]},
+  {"say": "Terima kasih, ruangannya nyaman sekali.", "cam": "two budi sari", "do": ["sari tepuk_tangan"]},
+  {"say": "Wah, ada api unggun juga!", "cam": "med sari", "do": ["sari kaget_mundur"]}
+ ]
+}

@@ -19,6 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import cowok  # noqa: E402
+import pustaka  # noqa: E402
 
 
 def _run(cmd: list[str]) -> None:
@@ -115,6 +116,11 @@ def main() -> int:
     if cowok.edition() != "vip":
         raise SystemExit("Alat uji adalah fitur Animasi Rebox VIP.")
     story = json.loads(Path(args.story).read_text(encoding="utf-8"))
+    lib = pustaka.load()
+    if args.nama in lib["benda"] and args.mode == "benda":
+        story.setdefault("benda_baru", {}).setdefault(args.nama, lib["benda"][args.nama])
+    if args.nama in lib["gerak"] and args.mode == "gerak":
+        story.setdefault("gerak_baru", {}).setdefault(args.nama, lib["gerak"][args.nama])
     work = Path(args.out)
     out = (uji_benda if args.mode == "benda" else uji_gerak)(story, args.nama, work)
     print(f"Lembar uji: {out}")

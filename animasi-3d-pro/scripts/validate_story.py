@@ -16,6 +16,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cowok  # noqa: E402
+import pustaka  # noqa: E402
 
 ENVIRONMENTS = {"day", "sunset", "night", "candy", "snow", "gorebox", "gorebox_void", "gorebox_plains", "gorebox_desert", "gorebox_snow", "gorebox_dock", "gorebox_pillars", "malam_hujan", "malam_kabut"}
 VIP_ENVS = {"malam_hujan", "malam_kabut"}
@@ -161,6 +162,7 @@ def validate_story(data: Any) -> list[str]:
     if not isinstance(data, dict):
         return ["Akar story harus berupa objek JSON."]
     cowok.normalize_cast(data)
+    pustaka.expand(data)
 
     title = data.get("title")
     if not isinstance(title, str) or not title.strip():

@@ -265,3 +265,43 @@ class ResearchTests(unittest.TestCase):
             riset_gerak.konversi({**note, "sumber": ["https://a.org/x"]})
         with self.assertRaises(ValueError):
             riset_gerak.konversi({**note, "fase": [{"detik": 0, "lean_deg": 0}, {"detik": 1, "lean_deg": 140}]})
+
+
+class PustakaTests(unittest.TestCase):
+    def _story(self):
+        return {
+            "title": "t", "env": "day", "voice": "ardi",
+            "cast": {"a": {"model": "cowok", "at": [0, 0]}},
+            "props": {"p": {"k": "sofa", "at": [1, 0]}},
+            "shots": [{"say": "Halo", "cam": "med a", "do": ["a show", "a tepuk_tangan"]}],
+        }
+
+    def test_library_is_valid_and_has_no_name_clash(self):
+        from unittest import mock
+        import pustaka
+        with mock.patch.object(cowok, "edition", return_value="vip"):
+            lib = pustaka.load()
+            self.assertGreaterEqual(len(lib["benda"]), 80)
+            self.assertGreaterEqual(len(lib["gerak"]), 50)
+            story = self._story()
+            story["benda_baru"], story["gerak_baru"] = lib["benda"], lib["gerak"]
+            self.assertEqual(validate_story(story), [])
+
+    def test_names_expand_for_vip_only(self):
+        from unittest import mock
+        with mock.patch.object(cowok, "edition", return_value="vip"):
+            story = self._story()
+            self.assertEqual(validate_story(story), [])
+            self.assertIn("sofa", story["benda_baru"])
+            self.assertIn("tepuk_tangan", story["gerak_baru"])
+        with mock.patch.object(cowok, "edition", return_value="free"):
+            self.assertTrue(validate_story(self._story()))
+
+    def test_story_definition_wins(self):
+        from unittest import mock
+        with mock.patch.object(cowok, "edition", return_value="vip"):
+            story = self._story()
+            own = {"bagian": [{"bentuk": "box", "pos": [0, .1, 0], "ukuran": [.1, .1, .1], "warna": "#112233"}]}
+            story["benda_baru"] = {"sofa": own}
+            validate_story(story)
+            self.assertEqual(story["benda_baru"]["sofa"], own)

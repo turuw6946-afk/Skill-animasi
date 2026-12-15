@@ -251,6 +251,14 @@ Untuk benda atau gerakan yang belum ada, rakit langsung di story tanpa mengubah 
 - Alat uji: `python3 scripts/uji.py benda story.json nama` atau `... gerak story.json nama` menghasilkan `lembar.jpg` (benda: empat sisi, close-up, belakang, dengan karakter sebagai pembanding ukuran; gerak: lima titik waktu dari depan dan samping).
 - `make.py --timeline-only` hanya menulis timeline.json; `render.mjs timeline.json --stills 10,40 --still-dir dir` menyimpan frame tertentu.
 
+### Pustaka VIP: 88 benda dan 52 gerakan siap pakai
+
+Sebut namanya saja di story; tidak perlu `benda_baru`/`gerak_baru`. Daftar lengkap dengan ukuran: `references/vip/pustaka.md` (dibuat otomatis oleh `scripts/build_pustaka.py` dari `assets/vip/pustaka.json`). Contoh: `examples/pustaka-demo.json`.
+
+- Benda: perabot (sofa, ranjang, lemari, meja_makan...), dapur (panci, kompor, kulkas...), alat (palu, sekop, tangga, obor...), kendaraan (sepeda, mobil_kecil, perahu...), kota (lampu_jalan, bangku_halte, hidran...), musik (gitar, drum...), fantasi (peti_harta, kristal, tongkat_sihir...).
+- Gerakan: hormat_dalam, salam_tangan, tepuk_tangan, berpikir, kaget_mundur, marah_besar, tertawa_lepas, tinju_atas, minum, makan, menyapu, memukul_palu, angkat_beban, berdoa, mengintip, menggigil, lompat_girang, senam_pagi, dan lainnya.
+- Entri `benda_baru`/`gerak_baru` di story dengan nama sama menimpa pustaka (untuk menyempurnakan). Uji satu entri: `python3 scripts/uji.py benda story.json sofa`.
+
 ### Kit Atmosfer VIP (horor, malam, cuaca, POV)
 
 Semua di bawah ini hanya untuk Animasi Rebox VIP (Free menolaknya dengan pesan jelas). Contoh lengkap: `examples/horor-demo.json`.
