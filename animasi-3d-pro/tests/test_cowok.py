@@ -218,3 +218,34 @@ class SmoothMotionTests(unittest.TestCase):
             self.assertEqual(validate_story(dict(story)), [])
             story["blur"] = 9
             self.assertTrue(any("blur" in e for e in validate_story(dict(story))))
+
+
+class AdaptationTests(unittest.TestCase):
+    def _story(self):
+        return json.loads((Path(__file__).resolve().parents[1] / "examples" / "adaptasi-demo.json").read_text(encoding="utf-8"))
+
+    def test_vip_accepts_free_rejects(self):
+        from unittest import mock
+        with mock.patch.object(cowok, "edition", return_value="vip"):
+            self.assertEqual(validate_story(self._story()), [])
+        with mock.patch.object(cowok, "edition", return_value="free"):
+            self.assertTrue(any("benda_baru" in e for e in validate_story(self._story())))
+
+    def test_bad_definitions_are_caught(self):
+        from unittest import mock
+        story = self._story()
+        story["benda_baru"]["payung"]["bagian"][0]["bentuk"] = "torus"
+        story["benda_baru"]["crate"] = {"bagian": [{"bentuk": "box", "pos": [0, 0, 0], "ukuran": [1, 1, 1], "warna": "#fff"}]}
+        story["gerak_baru"]["hormat"]["kunci"]["lean"] = [[0.5, 0], [0.2, 1]]
+        story["gerak_baru"]["wave"] = story["gerak_baru"]["hormat"]
+        with mock.patch.object(cowok, "edition", return_value="vip"):
+            text = " ".join(validate_story(story))
+        for word in ("bentuk", "crate", "waktu harus naik", "wave"):
+            self.assertIn(word, text)
+
+    def test_unknown_custom_names_are_rejected(self):
+        from unittest import mock
+        story = self._story()
+        story["props"]["p1"]["k"] = "tidak_ada"
+        with mock.patch.object(cowok, "edition", return_value="vip"):
+            self.assertTrue(any("tidak dikenal" in e for e in validate_story(story)))

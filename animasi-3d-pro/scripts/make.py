@@ -35,6 +35,7 @@ def parser_for_cli() -> argparse.ArgumentParser:
     parser.add_argument("--draft", action="store_true", help="draf 540x960 @24fps yang lebih cepat")
     parser.add_argument("--landscape", action="store_true", help="render 1920x1080 alih-alih vertikal")
     parser.add_argument("--out", default="out", help="folder keluaran (default: out)")
+    parser.add_argument("--timeline-only", action="store_true", help="hanya tulis timeline.json lalu berhenti (dipakai alat uji)")
     parser.add_argument("--no-clean", action="store_true", help="lewati MP4 alternatif tanpa subtitle")
     parser.add_argument("--renderer", choices=("auto", "webgl"), default="auto", help="satu-satunya renderer adalah WebGL (Chromium + FFmpeg)")
     parser.add_argument(
@@ -527,6 +528,8 @@ def main() -> int:
             "env": story.get("env", "day"),
             **({"light": rebox_look.light_spec(story.get("cahaya"))} if cowok.edition() == "vip" and rebox_look.light_spec(story.get("cahaya")) else {}),
             **({"sub": 6, "natural": 1, "blur": 1 if story.get("blur") is False else int(story.get("blur", 1 if args.draft else 2))} if cowok.edition() == "vip" else {}),
+            **({"benda": story["benda_baru"]} if cowok.edition() == "vip" and isinstance(story.get("benda_baru"), dict) else {}),
+            **({"gerak": story["gerak_baru"]} if cowok.edition() == "vip" and isinstance(story.get("gerak_baru"), dict) else {}),
             **({"cuaca": ({"jenis": story["cuaca"]["jenis"], "kuat": story["cuaca"].get("kuat", .8)})} if cowok.edition() == "vip" and isinstance(story.get("cuaca"), dict) else {}),
             **({"bulan": story["bulan"]} if cowok.edition() == "vip" and story.get("bulan") else {}),
             **({"handheld": float((story.get("look") or {}).get("handheld", 0))} if cowok.edition() == "vip" and (story.get("look") or {}).get("handheld") else {}),
@@ -540,6 +543,9 @@ def main() -> int:
             "draft": bool(args.draft),
         }
         timeline_path.write_text(json.dumps(spec, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+        if args.timeline_only:
+            print(f"Timeline: {timeline_path}")
+            return 0
         if cowok.edition() == "vip":
             _vf = [x for x in (rebox_look.ffmpeg_filter(story.get("look")), rebox_look.event_filter(events)) if x]
             os.environ["REBOX_LOOK_VF"] = ",".join(_vf)

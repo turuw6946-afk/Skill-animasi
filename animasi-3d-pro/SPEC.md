@@ -241,6 +241,15 @@ Setiap `shoot` mengguncang kamera secara otomatis. Di edisi VIP semua SFX digese
 - `blur`: jumlah sampel motion blur per frame, 1 sampai 4, atau `false`. Bawaan 2 untuk render final dan 1 untuk `--draft`. Sampel lebih banyak = gerak lebih lembut tetapi render lebih lama (kira-kira sebanyak sampel kali lipat).
 - Wajah alami (otomatis): mata bergerak kecil (sakade) dan lebih tenang saat bicara, kelopak turun sedikit saat melirik ke bawah, alis naik mengikuti tekanan suara, kepala mengangguk halus saat bicara.
 
+### Adaptasi VIP: benda_baru dan gerak_baru
+
+Untuk benda atau gerakan yang belum ada, rakit langsung di story tanpa mengubah engine (panduan alur riset dan uji: `references/vip/adaptasi-dan-riset.md`, contoh: `examples/adaptasi-demo.json`).
+
+- `benda_baru`: `{"payung": {"bagian": [{"bentuk": "cyl", "pos": [0, .55, 0], "ukuran": [.018, .55, .018], "warna": "#3a2a1c", "bahan": "matte", "rot": [0, 0, 0]}]}}`. Bentuk: `box cyl sph ico cone gable dia`; bahan: `matte shiny clay soft glow`; `ukuran` = setengah panjang per sumbu; `rot` = `[rx, ry, rz]` radian (opsional). Maksimal 250 bagian. Setelah itu dipakai seperti properti biasa: `"props": {"p1": {"k": "payung", "at": [1, 0]}}`.
+- `gerak_baru`: `{"hormat": {"dur": 2.2, "kunci": {"lean": [[0, 0], [.3, -.32], [.65, -.32], [1, 0]]}}}`. Waktu 0-1 (naik), nilai bebas sampai 6; antar kunci dihaluskan. Bidang: `arm arml arms armls lean pitch yaw roll y x sq eye eyeOpen mouth bY bT`. Dipakai seperti aksi karakter: `"budi hormat"`.
+- Alat uji: `python3 scripts/uji.py benda story.json nama` atau `... gerak story.json nama` menghasilkan `lembar.jpg` (benda: empat sisi, close-up, belakang, dengan karakter sebagai pembanding ukuran; gerak: lima titik waktu dari depan dan samping).
+- `make.py --timeline-only` hanya menulis timeline.json; `render.mjs timeline.json --stills 10,40 --still-dir dir` menyimpan frame tertentu.
+
 ### Kit Atmosfer VIP (horor, malam, cuaca, POV)
 
 Semua di bawah ini hanya untuk Animasi Rebox VIP (Free menolaknya dengan pesan jelas). Contoh lengkap: `examples/horor-demo.json`.

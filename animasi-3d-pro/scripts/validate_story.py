@@ -36,6 +36,80 @@ CHAR_ACTIONS = {
     "face", "hold", "drop", "pop", "hide", "show", "sparkle", "say", "idle",
 }
 VIP_ACTIONS = {"aim", "shoot", "swing"}
+CUSTOM_SHAPES = {"box", "cyl", "sph", "ico", "cone", "gable", "dia"}
+CUSTOM_MATS = {"matte", "shiny", "clay", "soft", "glow"}
+CUSTOM_FIELDS = {"arm", "arms", "arml", "armls", "y", "x", "roll", "pitch", "yaw", "sq", "eye", "mouth", "bY", "bT", "eyeOpen", "lean"}
+NAME_RE = re.compile(r"^[a-z][a-z0-9_]{1,29}$")
+
+
+def _vec3(value, low, high):
+    return isinstance(value, list) and len(value) == 3 and all(_number(v) and low <= v <= high for v in value)
+
+
+def validate_adaptation(data, errors):
+    """benda_baru (properti dari bentuk dasar) dan gerak_baru (kunci waktu) khusus VIP."""
+    benda, gerak = data.get("benda_baru"), data.get("gerak_baru")
+    if benda is None and gerak is None:
+        return
+    if cowok.edition() != "vip":
+        errors.append("'benda_baru' dan 'gerak_baru' adalah fitur Animasi Rebox VIP.")
+        return
+    taken = set(PROPS) | set(cowok.VIP_ALL_PROPS) | CHAR_ACTIONS | VIP_ACTIONS | PROP_ACTIONS
+    if benda is not None:
+        if not isinstance(benda, dict):
+            errors.append("'benda_baru' harus objek {nama: {\"bagian\": [...]}}.")
+        else:
+            for name, spec in benda.items():
+                if not NAME_RE.match(str(name)) or name in taken:
+                    errors.append(f"benda_baru.{name}: nama harus huruf kecil/angka/_ (2-30 karakter) dan tidak sama dengan benda atau aksi bawaan.")
+                    continue
+                parts = spec.get("bagian") if isinstance(spec, dict) else None
+                if not isinstance(parts, list) or not 1 <= len(parts) <= 250:
+                    errors.append(f"benda_baru.{name}.bagian harus daftar 1 sampai 250 bagian.")
+                    continue
+                for i, part in enumerate(parts):
+                    where = f"benda_baru.{name}.bagian[{i}]"
+                    if not isinstance(part, dict) or part.get("bentuk") not in CUSTOM_SHAPES:
+                        errors.append(f"{where}.bentuk harus salah satu dari: {', '.join(sorted(CUSTOM_SHAPES))}.")
+                        continue
+                    if not _vec3(part.get("pos"), -20, 20):
+                        errors.append(f"{where}.pos harus [x, y, z] angka -20 sampai 20 (y = tinggi tengah bagian, meter).")
+                    if not _vec3(part.get("ukuran"), 0.0001, 20):
+                        errors.append(f"{where}.ukuran harus [sx, sy, sz] setengah-ukuran positif (maks 20).")
+                    if not _color(part.get("warna")):
+                        errors.append(f"{where}.warna harus hex seperti '#8a6a3a'.")
+                    if part.get("bahan", "matte") not in CUSTOM_MATS:
+                        errors.append(f"{where}.bahan harus salah satu dari: {', '.join(sorted(CUSTOM_MATS))}.")
+                    if "rot" in part and not _vec3(part["rot"], -7, 7):
+                        errors.append(f"{where}.rot harus [rx, ry, rz] dalam radian.")
+                    extra = set(part) - {"bentuk", "pos", "ukuran", "warna", "bahan", "rot"}
+                    if extra:
+                        errors.append(f"{where}: field tidak dikenal {sorted(extra)}.")
+    if gerak is not None:
+        if not isinstance(gerak, dict):
+            errors.append("'gerak_baru' harus objek {nama: {\"dur\": detik, \"kunci\": {...}}}.")
+        else:
+            for name, spec in gerak.items():
+                if not NAME_RE.match(str(name)) or name in taken or (isinstance(benda, dict) and name in benda):
+                    errors.append(f"gerak_baru.{name}: nama harus huruf kecil/angka/_ (2-30 karakter) dan tidak sama dengan benda atau aksi bawaan.")
+                    continue
+                if not isinstance(spec, dict) or not (_number(spec.get("dur")) and 0.2 <= spec["dur"] <= 8):
+                    errors.append(f"gerak_baru.{name}.dur harus 0,2 sampai 8 detik.")
+                    continue
+                tracks = spec.get("kunci")
+                if not isinstance(tracks, dict) or not tracks:
+                    errors.append(f"gerak_baru.{name}.kunci harus objek berisi minimal satu bidang gerak.")
+                    continue
+                for field, keys in tracks.items():
+                    where = f"gerak_baru.{name}.kunci.{field}"
+                    if field not in CUSTOM_FIELDS:
+                        errors.append(f"{where}: bidang tidak dikenal. Pilih: {', '.join(sorted(CUSTOM_FIELDS))}.")
+                        continue
+                    ok = isinstance(keys, list) and 2 <= len(keys) <= 16 and all(isinstance(k, list) and len(k) == 2 and _number(k[0]) and _number(k[1]) and abs(k[1]) <= 6 for k in keys)
+                    if not ok:
+                        errors.append(f"{where} harus daftar 2 sampai 16 pasangan [waktu 0-1, nilai].")
+                    elif any(not 0 <= k[0] <= 1 for k in keys) or any(keys[i][0] >= keys[i + 1][0] for i in range(len(keys) - 1)):
+                        errors.append(f"{where}: waktu harus naik dan berada di 0 sampai 1.")
 PROP_ACTIONS = {"to", "arc", "spin", "stop", "bob", "pop", "hide", "show", "shake", "grow"}
 FACES = {"neutral", "happy", "sad", "angry", "shock", "sleepy", "love", "smug", "evil"}
 SFX = {"jump", "land", "pop", "bonk", "whoosh", "shock", "ding", "confetti", "tembak", "kejut", "guntur", "derit"}
@@ -100,6 +174,7 @@ def validate_story(data: Any) -> list[str]:
     for field in ("cuaca", "suasana", "bulan"):
         if field in data and cowok.edition() != "vip":
             errors.append(f"'{field}' adalah fitur Animasi Rebox VIP.")
+    validate_adaptation(data, errors)
     if "blur" in data:
         blur = data["blur"]
         if cowok.edition() != "vip":
@@ -177,7 +252,7 @@ def validate_story(data: Any) -> list[str]:
         if isinstance(kind, str) and kind in cowok.VIP_ALL_PROPS and cowok.edition() != "vip":
             errors.append(f"props.{name}.k='{kind}' adalah fitur Animasi Rebox VIP (senjata dan robot).")
             continue
-        if not isinstance(kind, str) or (kind not in PROPS and not (cowok.edition() == "vip" and kind in cowok.VIP_ALL_PROPS)):
+        if not isinstance(kind, str) or (kind not in PROPS and not (cowok.edition() == "vip" and (kind in cowok.VIP_ALL_PROPS or (isinstance(data.get("benda_baru"), dict) and kind in data["benda_baru"])))):
             errors.append(f"props.{name}.k='{kind}' tidak dikenal. Pilih: {', '.join(sorted(PROPS))}.")
         at = prop.get("at", [0, 0])
         if not isinstance(at, list) or len(at) not in (2, 3) or not all(_number(v) for v in at):
@@ -293,7 +368,7 @@ def validate_story(data: Any) -> list[str]:
                 if verb in VIP_ACTIONS and cowok.edition() != "vip":
                     errors.append(f"{action_where}: aksi '{verb}' adalah fitur Animasi Rebox VIP.")
                     continue
-                if verb not in CHAR_ACTIONS and verb not in VIP_ACTIONS:
+                if verb not in CHAR_ACTIONS and verb not in VIP_ACTIONS and not (cowok.edition() == "vip" and isinstance(data.get("gerak_baru"), dict) and verb in data["gerak_baru"]):
                     errors.append(f"{action_where}: aksi karakter '{verb}' tidak dikenal.")
                     continue
                 if verb == "face" and (len(args) != 1 or args[0] not in FACES):

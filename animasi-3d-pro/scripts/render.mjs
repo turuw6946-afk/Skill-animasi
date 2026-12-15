@@ -171,6 +171,21 @@ async function render(specPath) {
       return;
     }
 
+    const stillsOpt = option('stills');
+    if (stillsOpt) {
+      const wanted = stillsOpt.split(',').map((x) => Math.round(Number(x))).filter((x) => Number.isFinite(x) && x >= 0);
+      const dir = option('still-dir', '.');
+      fs.mkdirSync(dir, {recursive: true});
+      const last = Math.min(frameCount - 1, Math.max(...wanted));
+      for (let frame = 0; frame <= last; frame++) {
+        const hit = wanted.includes(frame);
+        const base64 = await page.evaluate(([index, shoot]) => { simFrame(index); if (!shoot) return ''; renderFrame(); return png(0.95); }, [frame, hit]);
+        if (hit) fs.writeFileSync(path.join(dir, `f_${frame}.jpg`), Buffer.from(base64, 'base64'));
+      }
+      console.log(`Frame uji disimpan di: ${dir}`);
+      return;
+    }
+
     const output = option('out', 'out.mp4');
     const audio = option('audio');
     const ass = option('ass');

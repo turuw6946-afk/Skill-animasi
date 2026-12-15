@@ -1,0 +1,29 @@
+{
+ "title": "Demo Adaptasi VIP",
+ "env": "day",
+ "voice": "ardi",
+ "cast": {
+  "budi": {"model": "cowok", "shirt": "biru", "pants": "jeans", "at": [-1.2, 0], "hide": true}
+ },
+ "benda_baru": {
+  "payung": {"bagian": [
+   {"bentuk": "cyl", "pos": [0, 0.55, 0], "ukuran": [0.018, 0.55, 0.018], "warna": "#3a2a1c", "bahan": "matte"},
+   {"bentuk": "cone", "pos": [0, 1.2, 0], "ukuran": [0.62, 0.2, 0.62], "warna": "#c62828", "bahan": "soft"},
+   {"bentuk": "sph", "pos": [0, 1.42, 0], "ukuran": [0.03, 0.03, 0.03], "warna": "#2a2a2a", "bahan": "shiny"},
+   {"bentuk": "cyl", "pos": [0, 0.04, 0.0], "ukuran": [0.05, 0.04, 0.05], "warna": "#2a2a2a", "bahan": "matte"}
+  ]}
+ },
+ "gerak_baru": {
+  "hormat": {"dur": 2.2, "kunci": {
+   "lean": [[0, 0], [0.3, -0.5], [0.65, -0.5], [1, 0]],
+   "arms": [[0, 0], [0.3, 0.25], [0.65, 0.25], [1, 0]],
+   "armls": [[0, 0], [0.3, 0.25], [0.65, 0.25], [1, 0]],
+   "bY": [[0, 0], [0.3, -0.8], [0.65, -0.8], [1, 0]]
+  }}
+ },
+ "props": {"p1": {"k": "payung", "at": [1.2, 0], "s": 1.4}},
+ "shots": [
+  {"say": "Selamat datang, silakan masuk.", "cam": "med budi", "do": ["budi show", "budi hormat"]},
+  {"cam": "two budi p1", "dur": 2.5, "do": ["p1 spin 1"]}
+ ]
+}
