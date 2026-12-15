@@ -38,7 +38,7 @@ CHAR_ACTIONS = {
 }
 VIP_ACTIONS = {"aim", "shoot", "swing"}
 CUSTOM_SHAPES = {"box", "cyl", "sph", "ico", "cone", "gable", "dia"}
-CUSTOM_MATS = {"matte", "shiny", "clay", "soft", "glow"}
+CUSTOM_MATS = {"matte", "shiny", "clay", "soft", "glow", "seng", "tikar", "kotak", "kayu", "beton", "goni"}
 CUSTOM_FIELDS = {"arm", "arms", "arml", "armls", "y", "x", "roll", "pitch", "yaw", "sq", "eye", "mouth", "bY", "bT", "eyeOpen", "lean"}
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]{1,29}$")
 
