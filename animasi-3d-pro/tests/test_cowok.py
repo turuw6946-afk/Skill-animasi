@@ -249,3 +249,19 @@ class AdaptationTests(unittest.TestCase):
         story["props"]["p1"]["k"] = "tidak_ada"
         with mock.patch.object(cowok, "edition", return_value="vip"):
             self.assertTrue(any("tidak dikenal" in e for e in validate_story(story)))
+
+
+class ResearchTests(unittest.TestCase):
+    def test_conversion_and_guards(self):
+        import riset_gerak
+        note = {"gerak": "hormat_x", "dur": 2.0, "sumber": ["https://a.org/x", "https://b.org/y"],
+                "fase": [{"detik": 0, "lean_deg": 0}, {"detik": 1.0, "lean_deg": 26, "arms_deg": 10}, {"detik": 2.0, "lean_deg": 0}]}
+        name, g = riset_gerak.konversi(note)
+        self.assertEqual(name, "hormat_x")
+        self.assertAlmostEqual(g["kunci"]["lean"][1][1], -0.3491, places=3)    # 26 derajat membungkuk = -0,349
+        self.assertEqual(g["kunci"]["arms"][0], [0.0, 0.0])                      # titik awal ditambah otomatis
+        self.assertEqual(g["kunci"]["arms"][-1], [1.0, 0.0])
+        with self.assertRaises(ValueError):
+            riset_gerak.konversi({**note, "sumber": ["https://a.org/x"]})
+        with self.assertRaises(ValueError):
+            riset_gerak.konversi({**note, "fase": [{"detik": 0, "lean_deg": 0}, {"detik": 1, "lean_deg": 140}]})
