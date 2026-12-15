@@ -175,6 +175,12 @@ def validate_story(data: Any) -> list[str]:
         if field in data and cowok.edition() != "vip":
             errors.append(f"'{field}' adalah fitur Animasi Rebox VIP.")
     validate_adaptation(data, errors)
+    if "asumsi" in data:
+        asumsi = data["asumsi"]
+        if cowok.edition() != "vip":
+            errors.append("'asumsi' adalah fitur Animasi Rebox VIP.")
+        elif not (isinstance(asumsi, list) and len(asumsi) <= 20 and all(isinstance(x, str) and 3 <= len(x) <= 240 for x in asumsi)):
+            errors.append("'asumsi' harus daftar maksimal 20 kalimat (3-240 karakter): keputusan yang Claude ambil sendiri.")
     if "blur" in data:
         blur = data["blur"]
         if cowok.edition() != "vip":

@@ -598,6 +598,8 @@ def main() -> int:
             ]
         )
         print(f"\nSELESAI — {main_video}")
+        if cowok.edition() == "vip" and story.get("asumsi"):
+            print("Asumsi yang diambil:\n" + "\n".join(f"  - {x}" for x in story["asumsi"]))
         print(f"Durasi MP4: {duration:.1f}s | {width}x{height} @ {fps} fps | renderer: {renderer} | provider: {provider_line}")
         print(f"Subtitle: {output_dir / 'captions.srt'} | Naskah: {output_dir / 'naskah.txt'} | QC: {contact_path}")
         if not args.no_clean:

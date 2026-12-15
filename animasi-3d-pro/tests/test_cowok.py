@@ -265,3 +265,16 @@ class ResearchTests(unittest.TestCase):
             riset_gerak.konversi({**note, "sumber": ["https://a.org/x"]})
         with self.assertRaises(ValueError):
             riset_gerak.konversi({**note, "fase": [{"detik": 0, "lean_deg": 0}, {"detik": 1, "lean_deg": 140}]})
+
+
+class AssumptionTests(unittest.TestCase):
+    def test_asumsi_vip_only_and_validated(self):
+        from unittest import mock
+        story = json.loads((Path(__file__).resolve().parents[1] / "examples" / "bobi-kue.json").read_text(encoding="utf-8"))
+        story["asumsi"] = ["Menambah meja agar adegan terbaca."]
+        with mock.patch.object(cowok, "edition", return_value="free"):
+            self.assertTrue(any("asumsi" in e for e in validate_story(dict(story))))
+        with mock.patch.object(cowok, "edition", return_value="vip"):
+            self.assertEqual(validate_story(dict(story)), [])
+            story["asumsi"] = "bukan daftar"
+            self.assertTrue(any("asumsi" in e for e in validate_story(dict(story))))

@@ -251,6 +251,10 @@ Untuk benda atau gerakan yang belum ada, rakit langsung di story tanpa mengubah 
 - Alat uji: `python3 scripts/uji.py benda story.json nama` atau `... gerak story.json nama` menghasilkan `lembar.jpg` (benda: empat sisi, close-up, belakang, dengan karakter sebagai pembanding ukuran; gerak: lima titik waktu dari depan dan samping).
 - `make.py --timeline-only` hanya menulis timeline.json; `render.mjs timeline.json --stills 10,40 --still-dir dir` menyimpan frame tertentu.
 
+### Kebebasan kreatif VIP
+
+Claude boleh menambah sendiri benda, gerakan, lingkungan, kamera, suara, dan struktur shot yang jelas dibutuhkan, tanpa bertanya untuk hal kecil, dengan sikap animator senior (panduan: `references/vip/kreatif-senior.md`). Keputusan yang diambil sendiri dicatat di `"asumsi": ["kalimat", ...]` (maksimal 20); `make.py` mencetaknya di akhir. Permintaan eksplisit pengguna selalu menang. Batas tetap berlaku: tanpa karakter/logo berhak cipta, orang nyata, atau konten yang menyasar individu pribadi.
+
 ### Kit Atmosfer VIP (horor, malam, cuaca, POV)
 
 Semua di bawah ini hanya untuk Animasi Rebox VIP (Free menolaknya dengan pesan jelas). Contoh lengkap: `examples/horor-demo.json`.
