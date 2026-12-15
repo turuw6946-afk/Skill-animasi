@@ -137,7 +137,7 @@ function audioOptions() {
   return ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-af', process.env.REBOX_AUDIO_DONE ? 'alimiter=limit=0.84:level=disabled' : 'loudnorm=I=-14:TP=-1.5:LRA=9'];
 }
 
-const LOOK_VF = process.env.REBOX_LOOK_VF || '';
+let LOOK_VF = process.env.REBOX_LOOK_VF || '';
 const withLook = (chain) => (LOOK_VF ? `${LOOK_VF},${chain}` : chain);
 
 function pushOutput(args, videoMap, audio, fps, crf, preset, filename) {
@@ -151,6 +151,15 @@ function pushOutput(args, videoMap, audio, fps, crf, preset, filename) {
 
 async function render(specPath) {
   const spec = parseTimeline(specPath);
+  // Supersampling (VIP): render lebih besar, lalu perkecil halus (lanczos) + penajaman ringan agar tepi bersih dan tajam.
+  if (Number(spec.ss) > 1 && !option('stills') && !option('events')) {
+    const ss = Math.min(Number(spec.ss), 2);
+    const outW = spec.w, outH = spec.h;
+    spec.w = Math.round(outW * ss / 2) * 2;
+    spec.h = Math.round(outH * ss / 2) * 2;
+    const down = `scale=${outW}:${outH}:flags=lanczos,unsharp=5:5:0.45:5:5:0.0`;
+    LOOK_VF = LOOK_VF ? `${down},${LOOK_VF}` : down;
+  }
   const browser = await openBrowser();
   const page = await browser.newPage({viewport: {width: 320, height: 240}});
   const pageErrors = [];

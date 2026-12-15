@@ -44,7 +44,7 @@ def parser_for_cli() -> argparse.ArgumentParser:
         default="auto",
         help="provider suara (default: auto: edge -> espeak -> silent)",
     )
-    parser.add_argument("--crf", type=int, default=18, help="kualitas H.264 0-51; nilai lebih kecil lebih tinggi")
+    parser.add_argument("--crf", type=int, default=None, help="kualitas H.264 0-51; nilai lebih kecil lebih tinggi")
     parser.add_argument("--min", dest="minimum", type=float, default=20, help="batas bawah durasi untuk peringatan (detik)")
     parser.add_argument("--max", dest="maximum", type=float, default=120, help="batas atas durasi untuk peringatan (detik); hard limit tetap 120")
     parser.add_argument("--strict-duration", action="store_true", help="hentikan render jika durasi di luar --min/--max")
@@ -319,6 +319,8 @@ def main() -> int:
         for error in errors:
             print(f"  - {error}", file=sys.stderr)
         return 2
+    if args.crf is None:
+        args.crf = 17 if (cowok.edition() == "vip" and not args.draft) else 18
     if args.crf < 0 or args.crf > 51:
         print("Nilai --crf harus antara 0 dan 51.", file=sys.stderr)
         return 2
@@ -528,6 +530,7 @@ def main() -> int:
             "env": story.get("env", "day"),
             **({"light": rebox_look.light_spec(story.get("cahaya"))} if cowok.edition() == "vip" and rebox_look.light_spec(story.get("cahaya")) else {}),
             **({"sub": 6, "natural": 1, "blur": 1 if story.get("blur") is False else int(story.get("blur", 1 if args.draft else 2))} if cowok.edition() == "vip" else {}),
+            **({"ss": 1.0 if args.draft else max(1.0, min(2.0, float(story.get("ss", 1.0))))} if cowok.edition() == "vip" else {}),
             **({"benda": story["benda_baru"]} if cowok.edition() == "vip" and isinstance(story.get("benda_baru"), dict) else {}),
             **({"gerak": story["gerak_baru"]} if cowok.edition() == "vip" and isinstance(story.get("gerak_baru"), dict) else {}),
             **({"cuaca": ({"jenis": story["cuaca"]["jenis"], "kuat": story["cuaca"].get("kuat", .8)})} if cowok.edition() == "vip" and isinstance(story.get("cuaca"), dict) else {}),

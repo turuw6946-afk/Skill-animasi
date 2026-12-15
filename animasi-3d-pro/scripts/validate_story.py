@@ -177,6 +177,11 @@ def validate_story(data: Any) -> list[str]:
         if field in data and cowok.edition() != "vip":
             errors.append(f"'{field}' adalah fitur Animasi Rebox VIP.")
     validate_adaptation(data, errors)
+    if "ss" in data:
+        if cowok.edition() != "vip":
+            errors.append("'ss' (supersampling) hanya tersedia di Animasi Rebox VIP.")
+        elif not (isinstance(data["ss"], (int, float)) and not isinstance(data["ss"], bool) and 1 <= data["ss"] <= 2):
+            errors.append("'ss' harus angka 1 sampai 2 (bawaan 1 = mati; 1.5 jauh lebih tajam tapi render sekitar 3-5 kali lebih lama).")
     if "blur" in data:
         blur = data["blur"]
         if cowok.edition() != "vip":
