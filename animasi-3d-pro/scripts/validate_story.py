@@ -18,8 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cowok  # noqa: E402
 import pustaka  # noqa: E402
 
-ENVIRONMENTS = {"day", "sunset", "night", "candy", "snow", "gorebox", "gorebox_void", "gorebox_plains", "gorebox_desert", "gorebox_snow", "gorebox_dock", "gorebox_pillars", "malam_hujan", "malam_kabut", "kampung_senja", "kampung_siang", "kota_senja"}
-VIP_ENVS = {"malam_hujan", "malam_kabut", "kampung_senja", "kampung_siang", "kota_senja"}
+ENVIRONMENTS = {"day", "sunset", "night", "candy", "snow", "gorebox", "gorebox_void", "gorebox_plains", "gorebox_desert", "gorebox_snow", "gorebox_dock", "gorebox_pillars", "malam_hujan", "malam_kabut", "kampung_senja", "kampung_siang", "kota_senja", "ruangan"}
+VIP_ENVS = {"malam_hujan", "malam_kabut", "kampung_senja", "kampung_siang", "kota_senja", "ruangan"}
 VIP_CAMERAS = {"pov"}
 VIP_FX = {"kejut", "kilat"}
 WEATHER = {"hujan", "salju", "kabut"}

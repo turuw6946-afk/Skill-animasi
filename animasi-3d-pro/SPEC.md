@@ -251,11 +251,17 @@ Untuk benda atau gerakan yang belum ada, rakit langsung di story tanpa mengubah 
 - Alat uji: `python3 scripts/uji.py benda story.json nama` atau `... gerak story.json nama` menghasilkan `lembar.jpg` (benda: empat sisi, close-up, belakang, dengan karakter sebagai pembanding ukuran; gerak: lima titik waktu dari depan dan samping).
 - `make.py --timeline-only` hanya menulis timeline.json; `render.mjs timeline.json --stills 10,40 --still-dir dir` menyimpan frame tertentu.
 
+### Suasana dan pencahayaan sinematik VIP
+
+- Env VIP baru: `kampung_senja`, `kampung_siang`, `kota_senja` (tanah pasir/beton, cahaya hangat) dan `ruangan` (dalam rumah; pakai benda `ruang_tamu` untuk lantai kayu, dinding, jendela, bingkai).
+- Pencahayaan sinematik otomatis di VIP (matikan dengan `"sinematik": false`): tepi benda sedikit menonjol, dasar benda lebih gelap (menempel ke tanah), noda warna halus, bayangan sejuk dan sorotan hangat, serta cahaya pinggir.
+- Bahan bertekstur untuk `benda_baru`: seng, tikar, kotak, kayu, beton, goni.
+
 ### Ketajaman HD VIP (supersampling)
 
 Story VIP boleh memakai `"ss": 1.5` (1 sampai 2): engine merender lebih besar lalu diperkecil halus (lanczos) dengan penajaman ringan, sehingga tepi bersih dan rumput tidak berkedip. Harganya waktu render sekitar 3 sampai 5 kali lebih lama dan berkas lebih besar, jadi bawaannya mati (1). Render akhir VIP memakai CRF 17; draf tidak terpengaruh.
 
-### Pustaka VIP: 105 benda dan 52 gerakan siap pakai
+### Pustaka VIP: 106 benda dan 52 gerakan siap pakai
 
 Sebut namanya saja di story; tidak perlu `benda_baru`/`gerak_baru`. Daftar lengkap dengan ukuran: `references/vip/pustaka.md` (dibuat otomatis oleh `scripts/build_pustaka.py` dari `assets/vip/pustaka.json`). Contoh: `examples/pustaka-demo.json`.
 

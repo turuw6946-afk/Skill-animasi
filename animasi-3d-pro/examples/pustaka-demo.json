@@ -1,19 +1,93 @@
 {
  "title": "Demo Pustaka VIP",
- "env": "day",
+ "env": "ruangan",
  "voice": "ardi",
  "cast": {
-  "budi": {"model": "cowok", "shirt": "biru", "pants": "jeans", "at": [-1.0, 0], "hide": true},
-  "sari": {"model": "cewek", "shirt": "merah", "pants": "jeans", "at": [1.2, 0.2], "hide": true}
+  "budi": {
+   "model": "cowok",
+   "shirt": "biru",
+   "pants": "jeans",
+   "at": [
+    -0.9,
+    0.6
+   ],
+   "hide": true
+  },
+  "sari": {
+   "model": "cewek",
+   "shirt": "merah",
+   "pants": "jeans",
+   "at": [
+    1.0,
+    0.7
+   ],
+   "hide": true
+  }
  },
  "props": {
-  "sofa1": {"k": "sofa", "at": [0, -1.2], "s": 1},
-  "lampu": {"k": "lampu_berdiri", "at": [-2.2, -1.2]},
-  "api": {"k": "api_unggun", "at": [3.2, 0.5]}
+  "r": {
+   "k": "ruang_tamu",
+   "at": [
+    0,
+    -0.5
+   ]
+  },
+  "sofa1": {
+   "k": "sofa",
+   "at": [
+    0,
+    -1.9
+   ]
+  },
+  "lampu": {
+   "k": "lampu_berdiri",
+   "at": [
+    -2.4,
+    -1.9
+   ]
+  },
+  "rak": {
+   "k": "rak_buku",
+   "at": [
+    2.6,
+    -2.3
+   ]
+  },
+  "tv": {
+   "k": "meja_kecil",
+   "at": [
+    1.8,
+    0.2
+   ]
+  }
  },
  "shots": [
-  {"say": "Selamat datang, silakan duduk di sofa.", "cam": "wide", "do": ["budi show", "sari show", "budi hormat_dalam"]},
-  {"say": "Terima kasih, ruangannya nyaman sekali.", "cam": "two budi sari", "do": ["sari tepuk_tangan"]},
-  {"say": "Wah, ada api unggun juga!", "cam": "med sari", "do": ["sari kaget_mundur"]}
- ]
+  {
+   "say": "Selamat datang, silakan duduk di sofa.",
+   "cam": "wide",
+   "do": [
+    "budi show",
+    "sari show",
+    "budi hormat_dalam"
+   ]
+  },
+  {
+   "say": "Terima kasih, ruangannya nyaman sekali.",
+   "cam": "two budi sari",
+   "do": [
+    "sari tepuk_tangan"
+   ]
+  },
+  {
+   "say": "Wah, ruangannya nyaman sekali!",
+   "cam": "med sari",
+   "do": [
+    "sari kaget_mundur"
+   ]
+  }
+ ],
+ "look": {
+  "glow": 0.2,
+  "vignette": 0.3
+ }
 }

@@ -530,6 +530,7 @@ def main() -> int:
             "env": story.get("env", "day"),
             **({"light": rebox_look.light_spec(story.get("cahaya"))} if cowok.edition() == "vip" and rebox_look.light_spec(story.get("cahaya")) else {}),
             **({"sub": 6, "natural": 1, "blur": 1 if story.get("blur") is False else int(story.get("blur", 1 if args.draft else 2))} if cowok.edition() == "vip" else {}),
+            **({"cine": 1} if cowok.edition() == "vip" and story.get("sinematik", True) else {}),
             **({"ss": 1.0 if args.draft else max(1.0, min(2.0, float(story.get("ss", 1.0))))} if cowok.edition() == "vip" else {}),
             **({"benda": story["benda_baru"]} if cowok.edition() == "vip" and isinstance(story.get("benda_baru"), dict) else {}),
             **({"gerak": story["gerak_baru"]} if cowok.edition() == "vip" and isinstance(story.get("gerak_baru"), dict) else {}),

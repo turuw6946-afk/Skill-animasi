@@ -1,6 +1,6 @@
 # Pustaka VIP: benda dan gerakan siap pakai
 
-Dibuat otomatis oleh `scripts/build_pustaka.py` (jangan diubah tangan). Isi: 105 benda dan 52 gerakan di `assets/vip/pustaka.json`.
+Dibuat otomatis oleh `scripts/build_pustaka.py` (jangan diubah tangan). Isi: 106 benda dan 52 gerakan di `assets/vip/pustaka.json`.
 
 ## Cara memakai
 
@@ -17,7 +17,7 @@ Cukup sebut namanya di story; tidak perlu `benda_baru` atau `gerak_baru`. Saat s
 - Hasil kurang pas? Salin entri ke `benda_baru`/`gerak_baru`, ubah, lalu uji dengan `scripts/uji.py` (lihat `adaptasi-dan-riset.md`).
 - Gerakan bertumpu pada pose badan atas; benda yang dipegang tetap lewat `hold`/`take` seperti biasa.
 
-## Benda (105)
+## Benda (106)
 
 | nama | tinggi kira-kira (m) | lebar kira-kira (m) | bagian |
 |---|---|---|---|
@@ -101,6 +101,7 @@ Cukup sebut namanya di story; tidak perlu `benda_baru` atau `gerak_baru`. Saat s
 | `rambu_stop` | 2.00 | 0.60 | 4 |
 | `ranjang` | 1.10 | 2.07 | 14 |
 | `roti` | 0.10 | 0.24 | 3 |
+| `ruang_tamu` | 2.80 | 10.06 | 17 |
 | `sekop` | 0.94 | 0.18 | 4 |
 | `selimut_kotak` | 0.12 | 1.24 | 1 |
 | `semak` | 0.51 | 1.12 | 4 |
