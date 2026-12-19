@@ -18,8 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cowok  # noqa: E402
 import pustaka  # noqa: E402
 
-ENVIRONMENTS = {"day", "sunset", "night", "candy", "snow", "gorebox", "gorebox_void", "gorebox_plains", "gorebox_desert", "gorebox_snow", "gorebox_dock", "gorebox_pillars", "malam_hujan", "malam_kabut", "kampung_senja", "kampung_siang", "kota_senja", "ruangan"}
-VIP_ENVS = {"malam_hujan", "malam_kabut", "kampung_senja", "kampung_siang", "kota_senja", "ruangan"}
+ENVIRONMENTS = {"day", "sunset", "night", "candy", "snow", "gorebox", "gorebox_void", "gorebox_plains", "gorebox_desert", "gorebox_snow", "gorebox_dock", "gorebox_pillars", "malam_hujan", "malam_kabut", "kampung_senja", "kampung_siang", "kota_senja", "ruangan", "desa_realistis"}
+VIP_ENVS = {"malam_hujan", "malam_kabut", "kampung_senja", "kampung_siang", "kota_senja", "ruangan", "desa_realistis"}
 VIP_CAMERAS = {"pov"}
 VIP_FX = {"kejut", "kilat"}
 WEATHER = {"hujan", "salju", "kabut"}
@@ -38,7 +38,7 @@ CHAR_ACTIONS = {
 }
 VIP_ACTIONS = {"aim", "shoot", "swing"}
 CUSTOM_SHAPES = {"box", "cyl", "sph", "ico", "cone", "gable", "dia"}
-CUSTOM_MATS = {"matte", "shiny", "clay", "soft", "glow", "seng", "tikar", "kotak", "kayu", "beton", "goni"}
+CUSTOM_MATS = {"matte", "shiny", "clay", "soft", "glow", "seng", "tikar", "kotak", "kayu", "beton", "goni", "cat", "aspal"}
 CUSTOM_FIELDS = {"arm", "arms", "arml", "armls", "y", "x", "roll", "pitch", "yaw", "sq", "eye", "mouth", "bY", "bT", "eyeOpen", "lean"}
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]{1,29}$")
 

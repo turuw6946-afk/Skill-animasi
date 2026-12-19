@@ -125,6 +125,8 @@ void main(){
   else if(uKind==12){vec2 g=u*7.;float lx=smoothstep(.0,.07,abs(fract(g.x)-.5)-.4+.07)*0.+step(.9,fract(g.x));float ly=step(.9,fract(g.y));float bold=step(.96,fract(g.x*.25+.02))+step(.96,fract(g.y*.25+.02));base=uCol*(.9+.16*nz2);base=mix(base,uCol*.35,clamp(lx+ly,0.,1.)*.55);base=mix(base,vec3(.95,.55,.4),clamp(bold,0.,1.)*.5);base*=.92+.14*(h21(floor(u*260.))-.5);}
   else if(uKind==13){float gr=fbm(vec2(u.x*3.,u.y*38.)+vW.y*0.);float ring=sin((u.y+nz*.25)*70.)*.5+.5;base=uCol*(.72+.38*gr)*(.9+.12*ring);base*=1.-.5*smoothstep(.015,.0,abs(fract(u.y*4.)-.5)-.488);}
   else if(uKind==14){float jn=step(.96,fract(u.x*1.6))+step(.96,fract(u.y*1.6));base=uCol*(.86+.22*nz+.1*nz2);base*=1.-.35*clamp(jn,0.,1.)*(an.y>.6?1.:0.);base=mix(base,base*.55,smoothstep(.62,.9,fbm(u*1.3+9.))*.55);}
+  else if(uKind==16){N=normalize(N+vec3(cos(u.x*38.),0.,0.)*.3*(1.-an.y));float st=smoothstep(.55,.85,vn(vec2(u.x*6.,vW.y*.8)));base=uCol*(.84+.22*sin(u.x*38.)*.5+.12*nz2)*(1.-.18*st*hh)*(1.-.06*smoothstep(.5,.9,fbm(u*2.4)));}
+  else if(uKind==17){float cr=smoothstep(.72,.8,fbm(u*5.));base=uCol*(.8+.28*nz+.18*nz2);base=mix(base,base*.55,cr*.8);base=mix(base,base*1.35,step(.985,h21(floor(u*70.)))*.5);}
   else if(uKind==15){float th=sin(u.x*140.+nz*4.)*sin(u.y*140.+nz*3.);base=uCol*(.82+.12*th+.14*nz2)*(.92+.1*nz);base=mix(base,base*vec3(.75,.7,.6),smoothstep(.55,.8,fbm(u*3.+4.))*.6);}
  }
  vec3 sp=vL.xyz/vL.w*.5+.5;float sh=0.;float tx=uSoft/2048.;float rot=6.2831*h21(gl_FragCoord.xy);
@@ -171,9 +173,10 @@ const ENV={
  kampung_siang:{zen:'#4f93d8',hor:'#f2e6c8',g1:'#b59d70',g2:'#a08760',sun:'#fff0cf',si:2.6,dir:[.5,.82,.3],sky:'#a8cdea',gr:'#8f7248',ai:.62,fog:.007,tree:'#6f8a3a',stars:0,grass:.15,soil:.8,soilc:'#947548'},
  kota_senja:{zen:'#4a5aa0',hor:'#ffa97a',g1:'#8c8b88',g2:'#7a7977',sun:'#ffc89a',si:2.1,dir:[-.7,.36,.5],sky:'#c8a090',gr:'#5a5856',ai:.6,fog:.012,tree:'#58683a',stars:0,grass:0,soil:.25,soilc:'#6a6a66'},
  ruangan:{zen:'#c9b79a',hor:'#e6d6b8',g1:'#a98660',g2:'#97754f',sun:'#ffe3b8',si:1.7,dir:[.35,.8,.45],sky:'#d9c4a2',gr:'#6a5640',ai:.7,fog:.004,tree:'#8a6a40',stars:0,arena:'void',grass:0,soil:0},
+ desa_realistis:{zen:'#3a7fd0',hor:'#e2ecf2',g1:'#9ba05a',g2:'#868c4a',sun:'#fff1d8',si:2.7,dir:[.45,.78,.4],sky:'#9cc4e8',gr:'#76704a',ai:.6,fog:.0055,tree:'#3f8a3a',stars:0,grass:1,soil:.55,soilc:'#8a7a52'},
  snow:{zen:'#7fb0e6',hor:'#edf5ff',g1:'#f6faff',g2:'#dfe9f6',sun:'#fff8ee',si:2.3,dir:[.5,.7,.5],sky:'#c4dcff',gr:'#a4b6d4',ai:.7,fog:.008,tree:'#3f8f6a',stars:0,grass:.2,soil:0}};
 // ---------- scene state ----------
-const MAT={clay:[40,.28,.35,0],shiny:[110,.7,.45,0],matte:[12,.06,.22,0],glow:[1,0,0,.95],soft:[20,.12,.5,0],wall:[24,.08,.35,.22],seng:[60,.35,.3,0,10],tikar:[8,.03,.15,0,11],kotak:[10,.04,.2,0,12],kayu:[14,.06,.2,0,13],beton:[10,.04,.2,0,14],goni:[6,.02,.12,0,15]};
+const MAT={clay:[40,.28,.35,0],shiny:[110,.7,.45,0],matte:[12,.06,.22,0],glow:[1,0,0,.95],soft:[20,.12,.5,0],wall:[24,.08,.35,.22],seng:[60,.35,.3,0,10],tikar:[8,.03,.15,0,11],kotak:[10,.04,.2,0,12],kayu:[14,.06,.2,0,13],beton:[10,.04,.2,0,14],goni:[6,.02,.12,0,15],cat:[60,.3,.3,0,16],aspal:[8,.03,.12,0,17]};
 let E,items=[],statics=[],occ=[],chars={},props={},parts=[],evs=[],evI=0,sfx=[],cam={p:[0,3,10],t:[0,1,0],fov:.8,vp:null,roll:0,shot:null,shake:0,u:0},M={};
 function push(mesh,Mx,col,mat='clay',cast=true){items.push({mesh,M:Mx,col,mat:MAT[mat]||mat,cast})}
 const spr=(x,v,g,w,z,dt)=>{const a=w*w*(g-x)-2*z*w*v;v+=a*dt;x+=v*dt;return[x,v]};

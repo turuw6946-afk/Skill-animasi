@@ -1,6 +1,6 @@
 # Pustaka VIP: benda dan gerakan siap pakai
 
-Dibuat otomatis oleh `scripts/build_pustaka.py` (jangan diubah tangan). Isi: 106 benda dan 52 gerakan di `assets/vip/pustaka.json`.
+Dibuat otomatis oleh `scripts/build_pustaka.py` (jangan diubah tangan). Isi: 116 benda dan 52 gerakan di `assets/vip/pustaka.json`.
 
 ## Cara memakai
 
@@ -17,7 +17,7 @@ Cukup sebut namanya di story; tidak perlu `benda_baru` atau `gerak_baru`. Saat s
 - Hasil kurang pas? Salin entri ke `benda_baru`/`gerak_baru`, ubah, lalu uji dengan `scripts/uji.py` (lihat `adaptasi-dan-riset.md`).
 - Gerakan bertumpu pada pose badan atas; benda yang dipegang tetap lewat `hold`/`take` seperti biasa.
 
-## Benda (106)
+## Benda (116)
 
 | nama | tinggi kira-kira (m) | lebar kira-kira (m) | bagian |
 |---|---|---|---|
@@ -37,6 +37,7 @@ Cukup sebut namanya di story; tidak perlu `benda_baru` atau `gerak_baru`. Saat s
 | `drone_mainan` | 0.12 | 0.40 | 7 |
 | `drum` | 0.52 | 0.52 | 3 |
 | `drum_biru` | 0.93 | 0.58 | 3 |
+| `ekskavator` | 1.68 | 4.50 | 9 |
 | `ember` | 0.37 | 0.30 | 4 |
 | `gawang` | 1.23 | 2.46 | 5 |
 | `gazebo` | 3.00 | 3.00 | 7 |
@@ -47,10 +48,12 @@ Cukup sebut namanya di story; tidak perlu `benda_baru` atau `gerak_baru`. Saat s
 | `globe` | 0.53 | 0.37 | 6 |
 | `gubuk_seng` | 2.40 | 3.60 | 13 |
 | `hidran` | 0.82 | 0.40 | 10 |
+| `jalan_aspal` | 0.14 | 8.00 | 13 |
 | `jam_dinding` | 0.16 | 0.54 | 4 |
 | `jembatan_kecil` | 1.00 | 2.60 | 17 |
 | `jendela` | 1.20 | 0.90 | 4 |
 | `kaleng` | 0.12 | 0.06 | 3 |
+| `kamar_tidur` | 2.80 | 8.06 | 15 |
 | `kamera` | 0.17 | 0.21 | 4 |
 | `kardus` | 0.41 | 0.52 | 9 |
 | `karpet` | 0.03 | 1.80 | 2 |
@@ -76,6 +79,7 @@ Cukup sebut namanya di story; tidak perlu `benda_baru` atau `gerak_baru`. Saat s
 | `menara_air` | 4.00 | 1.90 | 7 |
 | `mikrofon` | 1.49 | 0.30 | 4 |
 | `mobil_kecil` | 0.76 | 1.96 | 27 |
+| `mobil_sedan` | 1.20 | 4.04 | 11 |
 | `motor` | 0.97 | 1.94 | 16 |
 | `obor` | 0.82 | 0.10 | 5 |
 | `obor_dinding` | 0.53 | 0.19 | 3 |
@@ -85,6 +89,7 @@ Cukup sebut namanya di story; tidak perlu `benda_baru` atau `gerak_baru`. Saat s
 | `panci_hitam` | 0.32 | 0.53 | 4 |
 | `papan_iklan` | 2.60 | 2.00 | 4 |
 | `papan_pengepul` | 2.30 | 2.00 | 5 |
+| `papan_tanah` | 1.58 | 1.10 | 6 |
 | `papan_tulis` | 1.60 | 1.80 | 11 |
 | `payung` | 1.45 | 1.24 | 15 |
 | `pedang_kayu` | 0.65 | 0.14 | 4 |
@@ -93,6 +98,7 @@ Cukup sebut namanya di story; tidak perlu `benda_baru` atau `gerak_baru`. Saat s
 | `piala` | 0.33 | 0.25 | 6 |
 | `pintu` | 2.05 | 1.00 | 4 |
 | `piring` | 0.02 | 0.24 | 5 |
+| `pohon_pisang` | 2.56 | 3.41 | 10 |
 | `ponsel` | 0.01 | 0.14 | 3 |
 | `pot_tanaman` | 0.51 | 0.46 | 15 |
 | `rak_buku` | 1.83 | 1.04 | 26 |
@@ -102,6 +108,8 @@ Cukup sebut namanya di story; tidak perlu `benda_baru` atau `gerak_baru`. Saat s
 | `ranjang` | 1.10 | 2.07 | 14 |
 | `roti` | 0.10 | 0.24 | 3 |
 | `ruang_tamu` | 2.80 | 10.06 | 17 |
+| `rumah_kpr` | 3.25 | 5.00 | 11 |
+| `rumput_tinggi` | 1.50 | 0.95 | 61 |
 | `sekop` | 0.94 | 0.18 | 4 |
 | `selimut_kotak` | 0.12 | 1.24 | 1 |
 | `semak` | 0.51 | 1.12 | 4 |
@@ -115,6 +123,7 @@ Cukup sebut namanya di story; tidak perlu `benda_baru` atau `gerak_baru`. Saat s
 | `tangga` | 1.80 | 0.45 | 9 |
 | `tas_ransel` | 0.45 | 0.34 | 5 |
 | `teko` | 0.22 | 0.35 | 8 |
+| `tembok_garasi` | 2.92 | 3.80 | 7 |
 | `tembok_seng` | 2.10 | 3.10 | 3 |
 | `tenda` | 1.00 | 1.84 | 9 |
 | `tikar_pandan` | 0.03 | 2.20 | 2 |
@@ -122,6 +131,7 @@ Cukup sebut namanya di story; tidak perlu `benda_baru` atau `gerak_baru`. Saat s
 | `toko_sembako` | 3.05 | 4.60 | 8 |
 | `tong_sampah` | 0.78 | 0.44 | 8 |
 | `tongkat_sihir` | 0.92 | 0.10 | 3 |
+| `tripod_ukur` | 2.15 | 0.50 | 7 |
 | `trotoar_kota` | 0.14 | 5.00 | 3 |
 | `tumpukan_buku` | 0.16 | 0.24 | 5 |
 | `tumpukan_kaleng` | 0.07 | 0.51 | 19 |

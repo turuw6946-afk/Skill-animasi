@@ -1,0 +1,4 @@
+{"title":"Desa","env":"desa_realistis","voice":"ardi","look":{"glow":0.2,"vignette":0.25},
+"cast":{"budi":{"model":"cowok","shirt":"merah","pants":"coklat","at":[-0.8,1.0]},"sari":{"model":"cewek","shirt":"biru","pants":"jeans","at":[0.9,1.2]}},
+"props":{"j":{"k":"jalan_aspal","at":[0,5.5]},"rm":{"k":"rumah_kpr","at":[-6,-6],"ry":0.0},"tg":{"k":"tembok_garasi","at":[0.5,-3.2]},"pt":{"k":"papan_tanah","at":[4.0,-1.2],"ry":-0.4},"rt1":{"k":"rumput_tinggi","at":[-3.5,0.3]},"rt2":{"k":"rumput_tinggi","at":[3.0,0.6]},"rt3":{"k":"rumput_tinggi","at":[-1.5,-1.5]},"pp":{"k":"pohon_pisang","at":[-4.8,-2.2]},"ek":{"k":"ekskavator","at":[7,-5],"ry":-0.8},"ts":{"k":"tripod_ukur","at":[2.2,2.4]}},
+"shots":[{"say":"Tanah ini sudah lama dibiarkan kosong.","cam":"wide","do":["budi show","sari show","budi menunjuk_jauh"]}]}

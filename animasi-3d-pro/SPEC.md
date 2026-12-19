@@ -257,11 +257,15 @@ Untuk benda atau gerakan yang belum ada, rakit langsung di story tanpa mengubah 
 - Pencahayaan sinematik otomatis di VIP (matikan dengan `"sinematik": false`): tepi benda sedikit menonjol, dasar benda lebih gelap (menempel ke tanah), noda warna halus, bayangan sejuk dan sorotan hangat, serta cahaya pinggir.
 - Bahan bertekstur untuk `benda_baru`: seng, tikar, kotak, kayu, beton, goni.
 
+### Dunia realistis ala game (VIP)
+
+Env `desa_realistis` (langit berawan, rumput tinggi, tanah kering) dengan benda: `jalan_aspal` (garis putih, trotoar), `rumah_kpr`, `tembok_garasi` (pintu rolling biru), `papan_tanah`, `ekskavator`, `tripod_ukur`, `kamar_tidur` (kasur belang, jendela berkain kuning), `pohon_pisang`, `rumput_tinggi`, `mobil_sedan`. Bahan `benda_baru` tambahan: `cat` (seng bercat bersih) dan `aspal`. Contoh: `examples/desa-realistis-demo.json`. Malam hujan: env `malam_hujan`.
+
 ### Ketajaman HD VIP (supersampling)
 
 Story VIP boleh memakai `"ss": 1.5` (1 sampai 2): engine merender lebih besar lalu diperkecil halus (lanczos) dengan penajaman ringan, sehingga tepi bersih dan rumput tidak berkedip. Harganya waktu render sekitar 3 sampai 5 kali lebih lama dan berkas lebih besar, jadi bawaannya mati (1). Render akhir VIP memakai CRF 17; draf tidak terpengaruh.
 
-### Pustaka VIP: 106 benda dan 52 gerakan siap pakai
+### Pustaka VIP: 116 benda dan 52 gerakan siap pakai
 
 Sebut namanya saja di story; tidak perlu `benda_baru`/`gerak_baru`. Daftar lengkap dengan ukuran: `references/vip/pustaka.md` (dibuat otomatis oleh `scripts/build_pustaka.py` dari `assets/vip/pustaka.json`). Contoh: `examples/pustaka-demo.json`.
 
